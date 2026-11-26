@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildPaymentUri } from '@/lib/payment-uri';
 import { TokenSymbol } from '@/lib/tokens';
-import { CheckCircle, Clock, ExternalLink, RefreshCw } from 'lucide-react';
+import { CheckCircle, Clock, ExternalLink, RefreshCw, PlusCircle } from 'lucide-react';
 import { CHAINS } from '@/lib/chains/config';
 import PaymentTracker from '@/components/payment-tracker';
 
@@ -27,6 +27,29 @@ interface Payment {
 interface CheckoutClientProps {
   payment: Payment;
   merchantName: string;
+}
+
+// One-click Add Arc Testnet to MetaMask / any EIP-1193 wallet
+async function addArcToWallet() {
+  const { ethereum } = window as any;
+  if (!ethereum) {
+    alert('No wallet detected. Please install MetaMask.');
+    return;
+  }
+  try {
+    await ethereum.request({
+      method: 'wallet_addEthereumChain',
+      params: [{
+        chainId: '0x4CE052',          // 5042002 in hex
+        chainName: 'Arc Testnet',
+        nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
+        rpcUrls: ['https://rpc.testnet.arc.io'],
+        blockExplorerUrls: ['https://explorer.testnet.arc.io'],
+      }],
+    });
+  } catch (err: any) {
+    console.error('Failed to add Arc network:', err);
+  }
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -243,6 +266,23 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
             {/* How to pay */}
             <div className="how-to-pay">
               <h5>How to pay</h5>
+
+              {/* Add Arc to wallet button */}
+              <button
+                onClick={addArcToWallet}
+                type="button"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '8px',
+                  width: '100%', padding: '10px 14px', marginBottom: '14px',
+                  background: '#c8ff7020', border: '1.5px solid #c8ff70',
+                  borderRadius: '10px', cursor: 'pointer',
+                  fontSize: '13px', fontWeight: 700, color: '#1d5c3a',
+                }}
+              >
+                <PlusCircle size={15} />
+                Add Arc Testnet to MetaMask (one click)
+              </button>
+
               <ol>
                 <li>
                   <span>1</span>
@@ -250,7 +290,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
                 </li>
                 <li>
                   <span>2</span>
-                  Make sure you are on Arc Testnet (Chain ID: {currentChain.chainId})
+                  Make sure you are on Arc Testnet (Chain ID: {currentChain.chainId}) — use the button above to add it instantly.
                 </li>
                 <li>
                   <span>3</span>
