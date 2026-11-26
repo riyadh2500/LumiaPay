@@ -53,15 +53,13 @@ export default async function ApiKeysPage({
           </p>
         </div>
 
-        {/* Create New Key Notice */}
-        <div className="card" style={{ 
-          padding: '20px 24px',
-          background: '#fef3c7',
-          border: '1px solid #fbbf24',
-          marginBottom: '24px'
-        }}>
-          <p style={{ fontSize: '14px', color: '#78350f', margin: 0 }}>
-            <strong>Note:</strong> API keys were automatically generated when you created this application. 
+        {/* Notice */}
+        <div className="dev-info-box" style={{ marginBottom: '24px' }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" style={{ flexShrink: 0, marginTop: '1px' }}>
+            <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <p style={{ fontSize: '13px', color: 'var(--ink)', margin: 0 }}>
+            <strong>Note:</strong> API keys were automatically generated when you created this application.
             To create additional keys or manage existing ones, contact support.
           </p>
         </div>
