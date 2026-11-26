@@ -40,7 +40,7 @@ async function addArcToWallet() {
     await ethereum.request({
       method: 'wallet_addEthereumChain',
       params: [{
-        chainId: '0x4CE052',          // 5042002 in hex
+        chainId: '0x4cef52',          // 5042002 in hex
         chainName: 'Arc Testnet',
         nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
         rpcUrls: ['https://rpc.testnet.arc.io'],

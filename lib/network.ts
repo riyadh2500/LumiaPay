@@ -59,4 +59,4 @@ export const PAYMENT_TTL_SECONDS = 60 * 60;
 export const ARC_TESTNET_CHAIN_ID = 5042002;
 
 /** Arc Testnet block explorer base URL */
-export const ARC_EXPLORER_URL = 'https://testnet.arcscan.app';
+export const ARC_EXPLORER_URL = 'https://explorer.testnet.arc.io';
