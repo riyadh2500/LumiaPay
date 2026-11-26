@@ -1,22 +1,29 @@
 import { requireUser } from '@/components/require-user';
 import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { FileText, Activity, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { FileText, Activity, CheckCircle, XCircle, Clock } from 'lucide-react';
 
 export const metadata = { title: 'API Logs — LumiaPay Developer' };
 
 function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, { bg: string; color: string }> = {
-    paid: { bg: '#dcfce7', color: '#16a34a' },
-    pending: { bg: '#fef3c7', color: '#d97706' },
-    detecting: { bg: '#dbeafe', color: '#1d4ed8' },
-    expired: { bg: '#fee2e2', color: '#dc2626' },
-    failed: { bg: '#fee2e2', color: '#dc2626' },
+  const map: Record<string, string> = {
+    paid: 'dev-badge dev-badge-green',
+    pending: 'dev-badge dev-badge-yellow',
+    detecting: 'dev-badge dev-badge-blue',
+    expired: 'dev-badge dev-badge-red',
+    failed: 'dev-badge dev-badge-red',
   };
-  const c = colors[status] || { bg: '#f1f5f9', color: '#475569' };
   return (
-    <span style={{ background: c.bg, color: c.color, padding: '2px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700, textTransform: 'capitalize' }}>
+    <span className={map[status] ?? 'dev-badge dev-badge-gray'} style={{ textTransform: 'capitalize' }}>
       {status}
+    </span>
+  );
+}
+
+function EnvBadge({ env }: { env: string | null }) {
+  return (
+    <span className={env === 'live' ? 'dev-badge dev-badge-green' : 'dev-badge dev-badge-yellow'}>
+      {env ?? 'test'}
     </span>
   );
 }
@@ -33,7 +40,6 @@ export default async function APILogsPage() {
     .order('created_at', { ascending: false })
     .limit(50);
 
-  // Also get all payments for total count
   const { data: allApiPayments } = await admin
     .from('payments')
     .select('id, status')
@@ -42,80 +48,97 @@ export default async function APILogsPage() {
 
   const total = allApiPayments?.length ?? 0;
   const success = allApiPayments?.filter((p: any) => p.status === 'paid').length ?? 0;
+  const pending = allApiPayments?.filter((p: any) => p.status === 'pending' || p.status === 'detecting').length ?? 0;
   const failed = allApiPayments?.filter((p: any) => p.status === 'expired' || p.status === 'failed').length ?? 0;
+
+  const stats = [
+    { label: 'Total API Calls', value: total, icon: <Activity size={18} />, extra: '' },
+    { label: 'Successful', value: success, icon: <CheckCircle size={18} />, extra: total > 0 ? `${Math.round((success / total) * 100)}%` : '—' },
+    { label: 'Pending', value: pending, icon: <Clock size={18} />, extra: '' },
+    { label: 'Failed / Expired', value: failed, icon: <XCircle size={18} />, extra: '' },
+  ];
 
   return (
     <AppShell email={user.email}>
       <div>
         <span className="eyebrow"><FileText size={13} /> API Logs</span>
         <h1 className="heading">API Request Logs</h1>
-        <p className="subheading">Monitor all payments created via your API keys.</p>
+        <p className="subheading">All payments created via your API keys, most recent first.</p>
       </div>
 
-      {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '8px' }}>
-        {[
-          { label: 'Total API Payments', value: total, icon: <Activity size={16} />, color: 'var(--mint)' },
-          { label: 'Successful', value: success, icon: <CheckCircle size={16} />, color: '#dcfce7' },
-          { label: 'Failed/Expired', value: failed, icon: <XCircle size={16} />, color: '#fee2e2' },
-        ].map(s => (
-          <div key={s.label} className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: s.color, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-              {s.icon}
-            </div>
+      {/* Stats row */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+        {stats.map(s => (
+          <div key={s.label} className="card dev-stat-card">
+            <div className="dev-stat-icon">{s.icon}</div>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase' }}>{s.label}</div>
-              <div style={{ fontSize: '22px', fontWeight: 800 }}>{s.value}</div>
+              <div className="dev-stat-label">{s.label}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                <span className="dev-stat-value">{s.value}</span>
+                {s.extra && <span style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 700 }}>{s.extra}</span>}
+              </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Logs table */}
+      {/* Table card */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {!logs || logs.length === 0 ? (
-          <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--muted)' }}>
-            <Activity size={48} strokeWidth={1} style={{ margin: '0 auto 16px', opacity: 0.3 }} />
-            <p style={{ fontWeight: 700, marginBottom: '4px' }}>No API activity yet</p>
-            <p style={{ fontSize: '13px' }}>Create payments via the API to see logs here.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon"><Activity size={28} strokeWidth={1.5} /></div>
+            <h4>No API activity yet</h4>
+            <p>Payments created via your API keys will appear here with full status history.</p>
+            <a href="/developer/applications" className="btn btn-primary" style={{ marginTop: '4px' }}>
+              Go to Applications
+            </a>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '700px' }}>
               <thead>
-                <tr style={{ background: 'var(--paper)' }}>
+                <tr className="dev-table-header">
                   {['Time', 'Label', 'Amount', 'Status', 'Environment', 'App ID'].map(h => (
-                    <th key={h} style={{ padding: '12px 20px', textAlign: 'left', fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', borderBottom: '1px solid var(--line)', whiteSpace: 'nowrap' }}>{h}</th>
+                    <th
+                      key={h}
+                      style={{
+                        padding: '11px 20px',
+                        textAlign: 'left',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--muted)',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                        borderBottom: '1px solid var(--line)',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(logs as any[]).map((log: any) => (
-                  <tr key={log.id} style={{ borderBottom: '1px solid var(--line)' }}>
-                    <td style={{ padding: '12px 20px', fontSize: '12px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>
+                  <tr key={log.id} className="dev-table-row">
+                    <td style={{ padding: '13px 20px', fontSize: '12px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>
                       {new Date(log.created_at).toLocaleString()}
                     </td>
-                    <td style={{ padding: '12px 20px', fontSize: '13px', fontWeight: 600 }}>
-                      {log.label || '—'}
+                    <td style={{ padding: '13px 20px', fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>
+                      {log.label || <span style={{ color: 'var(--muted)', fontWeight: 400 }}>—</span>}
                     </td>
-                    <td style={{ padding: '12px 20px', fontSize: '13px', fontFamily: 'DM Mono, monospace', fontWeight: 600 }}>
-                      {log.amount} {log.currency}
+                    <td style={{ padding: '13px 20px', fontSize: '13px', fontFamily: 'DM Mono, monospace', fontWeight: 600, color: 'var(--ink)' }}>
+                      {log.amount} <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{log.currency}</span>
                     </td>
-                    <td style={{ padding: '12px 20px' }}>
+                    <td style={{ padding: '13px 20px' }}>
                       <StatusBadge status={log.status} />
                     </td>
-                    <td style={{ padding: '12px 20px' }}>
-                      <span style={{
-                        background: log.environment === 'live' ? '#dcfce7' : '#fef3c7',
-                        color: log.environment === 'live' ? '#16a34a' : '#d97706',
-                        padding: '2px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700
-                      }}>
-                        {log.environment || 'test'}
-                      </span>
+                    <td style={{ padding: '13px 20px' }}>
+                      <EnvBadge env={log.environment} />
                     </td>
-                    <td style={{ padding: '12px 20px' }}>
-                      <code style={{ fontSize: '11px', fontFamily: 'DM Mono, monospace', color: 'var(--muted)', background: 'var(--paper)', padding: '2px 6px', borderRadius: '4px' }}>
-                        {log.application_id?.slice(0, 8)}...
+                    <td style={{ padding: '13px 20px' }}>
+                      <code style={{ fontSize: '11px', fontFamily: 'DM Mono, monospace', color: 'var(--muted)', background: 'var(--canvas)', padding: '3px 7px', borderRadius: '6px', border: '1px solid var(--line)' }}>
+                        {log.application_id?.slice(0, 8)}…
                       </code>
                     </td>
                   </tr>
@@ -125,6 +148,12 @@ export default async function APILogsPage() {
           </div>
         )}
       </div>
+
+      {logs && logs.length > 0 && (
+        <p style={{ fontSize: '12px', color: 'var(--muted)', textAlign: 'right', marginTop: '4px' }}>
+          Showing {logs.length} most recent API payments
+        </p>
+      )}
     </AppShell>
   );
 }

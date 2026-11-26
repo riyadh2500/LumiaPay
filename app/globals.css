@@ -3083,3 +3083,60 @@ html {
 [data-theme='dark'] [style*="overflow-x: auto"] {
   background: #131f19 !important;
 }
+
+/* ============================================================
+   DEVELOPER PAGES — shared component classes
+   ============================================================ */
+
+/* Stat cards */
+.dev-stat-card { padding: 20px; display: flex; align-items: center; gap: 14px; }
+.dev-stat-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--mint); color: var(--ink); display: grid; place-items: center; flex-shrink: 0; }
+.dev-stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.dev-stat-value { font-size: 26px; font-weight: 800; letter-spacing: -1px; color: var(--ink); }
+
+/* Badges */
+.dev-badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+.dev-badge-green  { background: var(--mint); color: #197946; border-color: #bbf7d0; }
+.dev-badge-blue   { background: #dff0ff; color: #1d71e8; border-color: #bfdbfe; }
+.dev-badge-yellow { background: #fff3cd; color: #896617; border-color: #fde68a; }
+.dev-badge-red    { background: #ffe7e8; color: var(--danger); border-color: #fecaca; }
+.dev-badge-purple { background: #f3e5ff; color: #7c3aed; border-color: #e9d5ff; }
+.dev-badge-gray   { background: var(--canvas); color: var(--muted); border-color: var(--line); }
+
+[data-theme='dark'] .dev-badge-green  { background: #0a2017; color: #4ade80; border-color: #1a4a2e; }
+[data-theme='dark'] .dev-badge-blue   { background: #0a1a2e; color: #60a8ff; border-color: #1a3050; }
+[data-theme='dark'] .dev-badge-yellow { background: #2a1f06; color: #fbbf24; border-color: #4a3510; }
+[data-theme='dark'] .dev-badge-red    { background: #2a0d12; color: #ff7b8a; border-color: #4a1a20; }
+[data-theme='dark'] .dev-badge-purple { background: #1a0a2e; color: #c084fc; border-color: #3d1a60; }
+[data-theme='dark'] .dev-badge-gray   { background: #0d1a13; color: #8aab9b; border-color: #243d30; }
+
+/* Info box */
+.dev-info-box { padding: 14px 18px; border-radius: 12px; display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--canvas); }
+[data-theme='dark'] .dev-info-box { background: #0a1a2e; border-color: #1a3050; }
+
+/* Webhook event rows */
+.dev-event-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.dev-event-row:last-child { border-bottom: none; }
+
+/* Table */
+.dev-table-header { background: var(--canvas); }
+[data-theme='dark'] .dev-table-header { background: #0d1a13; }
+.dev-table-row { border-bottom: 1px solid var(--line); transition: background 0.15s; }
+.dev-table-row:hover { background: var(--canvas); }
+[data-theme='dark'] .dev-table-row:hover { background: #1a3025; }
+
+/* Progress bar */
+.dev-progress-bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.dev-progress-fill-green  { height: 100%; background: #16a34a; border-radius: 99px; transition: width 0.3s; }
+.dev-progress-fill-yellow { height: 100%; background: #f59e0b; border-radius: 99px; transition: width 0.3s; }
+.dev-progress-fill-red    { height: 100%; background: var(--danger); border-radius: 99px; transition: width 0.3s; }
+
+/* Sandbox method badges */
+.sandbox-method-get  { background: #dff0ff; color: #1d71e8; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; font-family: 'DM Mono', monospace; }
+.sandbox-method-post { background: var(--mint); color: #14532d; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; font-family: 'DM Mono', monospace; }
+[data-theme='dark'] .sandbox-method-get  { background: #0a1a2e; color: #60a8ff; }
+[data-theme='dark'] .sandbox-method-post { background: #0a2017; color: #4ade80; }
+
+/* Sandbox checkout success box */
+.sandbox-success-box { padding: 12px 16px; background: var(--mint); border: 1px solid #bbf7d0; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+[data-theme='dark'] .sandbox-success-box { background: #0a2017; border-color: #1a4a2e; }

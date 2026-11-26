@@ -5,6 +5,18 @@ import { TrendingUp, BarChart3, CheckCircle, XCircle, Activity } from 'lucide-re
 
 export const metadata = { title: 'Usage & Analytics — LumiaPay Developer' };
 
+function ProgressBar({ rate }: { rate: number }) {
+  const cls =
+    rate > 70 ? 'dev-progress-fill-green' :
+    rate > 40 ? 'dev-progress-fill-yellow' :
+    'dev-progress-fill-red';
+  return (
+    <div className="dev-progress-bar">
+      <div className={cls} style={{ width: `${rate}%` }} />
+    </div>
+  );
+}
+
 export default async function AnalyticsPage() {
   const user = await requireUser();
   const admin = createAdminClient();
@@ -24,12 +36,14 @@ export default async function AnalyticsPage() {
       const total = payments?.length ?? 0;
       const successful = payments?.filter((p: any) => p.status === 'completed' || p.status === 'paid').length ?? 0;
       const failed = payments?.filter((p: any) => p.status === 'failed' || p.status === 'expired').length ?? 0;
+      const pending = payments?.filter((p: any) => p.status === 'pending' || p.status === 'detecting').length ?? 0;
 
       return {
         ...app,
         total,
         successful,
         failed,
+        pending,
         successRate: total > 0 ? Math.round((successful / total) * 100) : 0,
       };
     })
@@ -40,79 +54,91 @@ export default async function AnalyticsPage() {
       <div>
         <span className="eyebrow"><TrendingUp size={13} /> Analytics</span>
         <h1 className="heading">Usage & Analytics</h1>
-        <p className="subheading">Track API usage and performance metrics by application.</p>
+        <p className="subheading">API payment performance broken down by application.</p>
       </div>
 
       {!appStats || appStats.length === 0 ? (
-        <div className="card" style={{ padding: '64px 24px', textAlign: 'center' }}>
-          <div style={{ width: '64px', height: '64px', borderRadius: '18px', background: 'var(--mint)', color: '#1d5c3a', display: 'grid', placeItems: 'center', margin: '0 auto 20px' }}>
-            <BarChart3 size={32} strokeWidth={1.5} />
+        <div className="card">
+          <div className="empty-state">
+            <div className="empty-state-icon"><BarChart3 size={28} strokeWidth={1.5} /></div>
+            <h4>No applications yet</h4>
+            <p>Create an application and start making API calls to see analytics here.</p>
+            <a href="/developer/applications" className="btn btn-primary" style={{ marginTop: '4px' }}>
+              Create Application
+            </a>
           </div>
-          <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '8px' }}>No Applications Yet</h3>
-          <p style={{ fontSize: '14px', color: 'var(--muted)', maxWidth: '360px', margin: '0 auto 20px' }}>
-            Create an application to start tracking analytics.
-          </p>
-          <a href="/developer/applications" className="btn btn-primary">Create Application</a>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {appStats.map((app: any) => (
             <div key={app.id} className="card" style={{ padding: '24px' }}>
-              {/* App Header */}
+              {/* Header */}
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '8px' }}>{app.name}</h3>
-                  <span className={`badge ${app.environment === 'live' ? 'success' : 'warning'}`}>
-                    {app.environment}
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="dev-stat-icon" style={{ width: '42px', height: '42px' }}>
+                    <BarChart3 size={20} />
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 5px', color: 'var(--ink)' }}>{app.name}</h3>
+                    <span className={app.environment === 'live' ? 'dev-badge dev-badge-green' : 'dev-badge dev-badge-yellow'}>
+                      {app.environment}
+                    </span>
+                  </div>
                 </div>
-                <a href={`/developer/applications/${app.id}/analytics`} style={{ fontSize: '13px', color: 'var(--accent)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                  View Details →
+                <a
+                  href={`/developer/applications/${app.id}/analytics`}
+                  style={{ fontSize: '13px', color: 'var(--accent)', fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  View details →
                 </a>
               </div>
 
-              {/* Stats Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' }}>
+              {/* Stats grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
                 {/* Total */}
-                <div style={{ padding: '16px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--line)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <Activity size={15} color="var(--muted)" />
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>Total</span>
+                <div style={{ padding: '16px', background: 'var(--canvas)', borderRadius: '12px', border: '1px solid var(--line)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '8px' }}>
+                    <Activity size={14} style={{ color: 'var(--muted)' }} />
+                    <span className="dev-stat-label">Total</span>
                   </div>
-                  <div style={{ fontSize: '28px', fontWeight: 800 }}>{app.total}</div>
+                  <div className="dev-stat-value">{app.total}</div>
                 </div>
 
                 {/* Successful */}
-                <div style={{ padding: '16px', background: '#f0fdf4', borderRadius: '10px', border: '1px solid #bbf7d0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <CheckCircle size={15} color="#16a34a" />
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#16a34a', textTransform: 'uppercase' }}>Successful</span>
+                <div style={{ padding: '16px', background: 'var(--canvas)', borderRadius: '12px', border: '1px solid var(--line)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '8px' }}>
+                    <CheckCircle size={14} style={{ color: 'var(--muted)' }} />
+                    <span className="dev-stat-label">Successful</span>
                   </div>
-                  <div style={{ fontSize: '28px', fontWeight: 800, color: '#16a34a' }}>{app.successful}</div>
+                  <div className="dev-stat-value" style={{ color: 'var(--ink)' }}>{app.successful}</div>
                 </div>
 
                 {/* Failed */}
-                <div style={{ padding: '16px', background: '#fff1f2', borderRadius: '10px', border: '1px solid #fecdd3' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <XCircle size={15} color="#dc2626" />
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626', textTransform: 'uppercase' }}>Failed</span>
+                <div style={{ padding: '16px', background: 'var(--canvas)', borderRadius: '12px', border: '1px solid var(--line)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '8px' }}>
+                    <XCircle size={14} style={{ color: 'var(--muted)' }} />
+                    <span className="dev-stat-label">Failed</span>
                   </div>
-                  <div style={{ fontSize: '28px', fontWeight: 800, color: '#dc2626' }}>{app.failed}</div>
+                  <div className="dev-stat-value">{app.failed}</div>
                 </div>
 
-                {/* Success Rate */}
-                <div style={{ padding: '16px', background: 'var(--paper)', borderRadius: '10px', border: '1px solid var(--line)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <TrendingUp size={15} color="var(--muted)" />
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>Success Rate</span>
+                {/* Success rate */}
+                <div style={{ padding: '16px', background: 'var(--canvas)', borderRadius: '12px', border: '1px solid var(--line)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '8px' }}>
+                    <TrendingUp size={14} style={{ color: 'var(--muted)' }} />
+                    <span className="dev-stat-label">Success rate</span>
                   </div>
-                  <div style={{ fontSize: '28px', fontWeight: 800 }}>{app.successRate}%</div>
-                  {/* Progress bar */}
-                  <div style={{ marginTop: '8px', height: '4px', background: 'var(--line)', borderRadius: '99px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${app.successRate}%`, background: app.successRate > 70 ? '#16a34a' : app.successRate > 40 ? '#f59e0b' : '#dc2626', borderRadius: '99px', transition: 'width 0.3s' }} />
-                  </div>
+                  <div className="dev-stat-value">{app.successRate}%</div>
+                  <ProgressBar rate={app.successRate} />
                 </div>
               </div>
+
+              {/* Warn if no calls yet */}
+              {app.total === 0 && (
+                <p style={{ marginTop: '16px', fontSize: '13px', color: 'var(--muted)' }}>
+                  No API calls recorded yet. Use your API key to create payments.
+                </p>
+              )}
             </div>
           ))}
         </div>
