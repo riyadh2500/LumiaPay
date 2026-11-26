@@ -1,7 +1,6 @@
 /**
- * Multi-Chain Payment Verifier
- * Supports: Arc, Ethereum Sepolia, Polygon Amoy, Base Sepolia,
- *           Arbitrum Sepolia, Optimism Sepolia, Avalanche Fuji, BSC Testnet
+ * Arc Payment Verifier
+ * Single-chain: Arc Testnet only
  */
 
 import { ethers } from 'ethers'
