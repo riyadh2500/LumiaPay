@@ -2784,3 +2784,150 @@ html {
 [data-theme='dark'] .checkout-footer-note {
   color: #8aab9b;
 }
+
+/* ============================================================
+   DARK MODE — PAGE-SPECIFIC FIXES (API Logs, Webhooks, Applications)
+   ============================================================ */
+
+/* -- Inline style overrides: code badges, monospace amounts -- */
+[data-theme='dark'] code {
+  background: #0e2a1d !important;
+  color: #c8ff70 !important;
+}
+
+/* -- Tables (developer pages use inline styles) -- */
+[data-theme='dark'] table {
+  color: #f0f7f3;
+}
+[data-theme='dark'] th {
+  color: #8aab9b !important;
+  background: #0d1a13 !important;
+  border-bottom-color: #243d30 !important;
+}
+[data-theme='dark'] td {
+  color: #f0f7f3 !important;
+  border-bottom-color: #243d30 !important;
+}
+[data-theme='dark'] tr:hover td {
+  background: #1a3025 !important;
+}
+
+/* -- Amount text (green on dark is unreadable) -- */
+[data-theme='dark'] [style*="color: #16a34a"],
+[data-theme='dark'] [style*="color:#16a34a"],
+[data-theme='dark'] [style*="color: rgb(22, 163, 74)"] {
+  color: #4ade80 !important;
+}
+
+/* -- Metric icon boxes (white/light bg) -- */
+[data-theme='dark'] [style*="background: #dff0ff"],
+[data-theme='dark'] [style*="background: #dbf9ec"],
+[data-theme='dark'] [style*="background: #fff3cd"],
+[data-theme='dark'] [style*="background: #ffe7e8"],
+[data-theme='dark'] [style*="background: #f3e5ff"],
+[data-theme='dark'] [style*="background: #dff8e9"],
+[data-theme='dark'] [style*="background: #fef3c7"],
+[data-theme='dark'] [style*="background: #f0fdf4"],
+[data-theme='dark'] [style*="background: #fff2c8"] {
+  background: #0e2a1d !important;
+}
+[data-theme='dark'] [style*="color: #1d71e8"] { color: #60a8ff !important; }
+[data-theme='dark'] [style*="color: #0f9d63"] { color: #4ade80 !important; }
+[data-theme='dark'] [style*="color: #896617"] { color: #fbbf24 !important; }
+[data-theme='dark'] [style*="color: #dc2626"] { color: #ff7b8a !important; }
+[data-theme='dark'] [style*="color: #7c3aed"] { color: #c084fc !important; }
+[data-theme='dark'] [style*="color: #197946"] { color: #4ade80 !important; }
+[data-theme='dark'] [style*="color: #9a6910"] { color: #fbbf24 !important; }
+[data-theme='dark'] [style*="color: #15803d"] { color: #4ade80 !important; }
+[data-theme='dark'] [style*="color: #14532d"] { color: #4ade80 !important; }
+[data-theme='dark'] [style*="color: #1d5c3a"] { color: #c8ff70 !important; }
+
+/* -- Webhook event badges (code labels) -- */
+[data-theme='dark'] [style*="background: var(--mint)"],
+[data-theme='dark'] [style*="background:var(--mint)"] {
+  background: #0e2a1d !important;
+  color: #c8ff70 !important;
+}
+
+/* -- Info/notice boxes -- */
+[data-theme='dark'] [style*="background: #f0fdf4"],
+[data-theme='dark'] [style*="background: #eff6ff"],
+[data-theme='dark'] [style*="background: #fefce8"],
+[data-theme='dark'] [style*="background: #fef2f2"],
+[data-theme='dark'] [style*="background: #fff"] ,
+[data-theme='dark'] [style*="background: white"],
+[data-theme='dark'] [style*="background: #fffbeb"] {
+  background: #0d1a13 !important;
+}
+[data-theme='dark'] [style*="border: 1px solid #bbf7d0"],
+[data-theme='dark'] [style*="border: 1.5px solid #fde68a"],
+[data-theme='dark'] [style*="border: 1px solid #bfdbfe"] {
+  border-color: #243d30 !important;
+}
+
+/* -- Application form -- */
+[data-theme='dark'] input[type="text"],
+[data-theme='dark'] input[type="email"],
+[data-theme='dark'] input[type="password"],
+[data-theme='dark'] textarea,
+[data-theme='dark'] select {
+  background: #0d1a13 !important;
+  color: #f0f7f3 !important;
+  border-color: #243d30 !important;
+}
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: #4a6b58 !important;
+}
+
+/* -- Radio / environment cards -- */
+[data-theme='dark'] [style*="background: #fffef5"],
+[data-theme='dark'] [style*="background: #f0fff4"],
+[data-theme='dark'] [style*="background: #f8fafc"],
+[data-theme='dark'] [style*="background: #f9fafb"] {
+  background: #0d1a13 !important;
+}
+
+/* -- Border colors on cards/dividers -- */
+[data-theme='dark'] [style*="border: 1px solid var(--line)"],
+[data-theme='dark'] [style*="border-bottom: 1px solid var(--line)"],
+[data-theme='dark'] [style*="borderBottom: 1px solid var(--line)"] {
+  border-color: #243d30 !important;
+}
+
+/* -- Muted / secondary text -- */
+[data-theme='dark'] [style*="color: var(--muted)"] {
+  color: #8aab9b !important;
+}
+[data-theme='dark'] [style*="color: var(--ink)"] {
+  color: #f0f7f3 !important;
+}
+
+/* -- Paper / surface backgrounds -- */
+[data-theme='dark'] [style*="background: var(--paper)"],
+[data-theme='dark'] [style*="background: var(--surface)"],
+[data-theme='dark'] [style*="background: var(--canvas)"] {
+  background: #131f19 !important;
+}
+
+/* -- App card hover -- */
+[data-theme='dark'] .app-card-hover:hover {
+  box-shadow: 0 16px 48px rgba(0,0,0,0.5) !important;
+}
+
+/* -- Badge variants (inline styles on developer pages) -- */
+[data-theme='dark'] [class*="badge"] {
+  opacity: 1;
+}
+
+/* -- Scrollbar -- */
+[data-theme='dark'] ::-webkit-scrollbar {
+  background: #0d1a13;
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #243d30;
+  border-radius: 4px;
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #2f5240;
+}
