@@ -4,6 +4,7 @@ import {
   Zap, Shield, Globe, BarChart3, Lock, RefreshCw, ArrowRight, Check,
 } from 'lucide-react';
 import AnimatedBackground from './animated-background';
+import ThemeToggle from './theme-toggle';
 
 export default function LandingPage() {
   return (
@@ -23,6 +24,7 @@ export default function LandingPage() {
             <a href="#faq">FAQ</a>
           </div>
           <div className="site-nav-cta">
+            <ThemeToggle />
             <Link href="/login" className="button secondary" style={{ padding: '9px 14px', fontSize: 13 }}>Sign in</Link>
             <Link href="/signup" className="button lime" style={{ padding: '9px 14px', fontSize: 13 }}>Get started free</Link>
           </div>

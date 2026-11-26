@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import Sidebar from './sidebar';
+import ThemeToggle from './theme-toggle';
 
 interface AppShellProps {
   children: React.ReactNode;
-  /** Email of the logged-in user, shown in the topbar */
   email?: string;
 }
 
@@ -18,17 +18,12 @@ export default function AppShell({ children, email }: AppShellProps) {
       {/* ── Top bar ── */}
       <header className="topbar">
         <Link href="/dashboard" className="brand">
-          <Image
-            src="/logo.png"
-            alt="LumiaPay"
-            width={32}
-            height={32}
-            className="brand-logo"
-          />
+          <Image src="/logo.png" alt="LumiaPay" width={32} height={32} className="brand-logo" />
           LumiaPay
         </Link>
 
         <div className="profile">
+          <ThemeToggle />
           <span style={{ color: 'var(--muted)', fontWeight: 500, fontSize: 13 }}>
             {email}
           </span>
