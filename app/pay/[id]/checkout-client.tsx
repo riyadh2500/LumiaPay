@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildPaymentUri } from '@/lib/payment-uri';
 import { TokenSymbol } from '@/lib/tokens';
-import { CheckCircle, Clock, XCircle, Copy, ExternalLink, RefreshCw } from 'lucide-react';
-import { CHAINS, type ChainId } from '@/lib/chains/config';
+import { CheckCircle, Clock, ExternalLink, RefreshCw } from 'lucide-react';
+import { CHAINS } from '@/lib/chains/config';
+import PaymentTracker from '@/components/payment-tracker';
 
 interface Payment {
   id: string;
@@ -61,11 +62,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
   const [amountCopied, setAmountCopied] = useState(false);
   const { secondsLeft, formatted: countdown } = useCountdown(initial.expires_at);
 
-  // Multi-chain support
-  const isMultiChain = initial.metadata?.multi_chain === true;
-  const supportedChainIds = (initial.metadata?.supported_chains ?? ['arc-testnet']) as ChainId[];
-  const [selectedChain, setSelectedChain] = useState<ChainId>(supportedChainIds[0] || 'arc-testnet');
-  const currentChain = CHAINS[selectedChain] || CHAINS['arc-testnet'];
+  const currentChain = CHAINS['arc-testnet'];
 
   const isPending = status === 'pending' || status === 'detecting';
 
@@ -78,17 +75,6 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
   const poll = useCallback(async () => {
     if (status !== 'pending' && status !== 'detecting') return;
     try {
-      // For multi-chain payments, use the multi-chain verifier
-      if (isMultiChain) {
-        const res = await fetch(`/api/payments/${initial.id}/verify-chain`, { method: 'POST' })
-        const data = await res.json()
-        if (data.status && !['pending', 'detecting'].includes(data.status)) {
-          setStatus(data.status)
-          if (data.txHash) setTxHash(data.txHash)
-        }
-        return
-      }
-      // Arc payments use standard verifier
       const res = await fetch(`/api/payments/${initial.id}?action=verify`, { method: 'POST' });
       const data = await res.json();
       if (data.status && data.status !== 'pending' && data.status !== 'detecting') {
@@ -98,7 +84,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
     } catch {
       // ignore
     }
-  }, [status, initial.id, isMultiChain]);
+  }, [status, initial.id]);
 
   useEffect(() => {
     if (!isPending) return;
@@ -140,6 +126,11 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
       {/* ── Paid result ── */}
       {status === 'paid' && (
         <div className="card pay-card" style={{ textAlign: 'center', padding: '40px 30px' }}>
+          {/* Settlement tracker shown above success card */}
+          <PaymentTracker
+            paymentId={initial.id}
+            currentStatus={status}
+          />
           <div className="result-icon success">
             <CheckCircle size={28} />
           </div>
@@ -178,6 +169,16 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
       {/* ── Pending checkout ── */}
       {isPending && (
         <>
+          {/* Real-Time Payment Tracker */}
+          <PaymentTracker 
+            paymentId={initial.id}
+            currentStatus={status}
+            onStatusChange={(newStatus, hash) => {
+              setStatus(newStatus)
+              if (hash) setTxHash(hash)
+            }}
+          />
+
           <div className="card pay-card">
             {/* Amount header */}
             <div className="pay-card-top">
@@ -186,50 +187,6 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
               </p>
               <p className="pay-item">{initial.label}</p>
             </div>
-
-            {/* Multi-chain selector */}
-            {isMultiChain && supportedChainIds.length > 1 && (
-              <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--line)' }}>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '10px', letterSpacing: '0.05em' }}>
-                  Select Network
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '8px' }}>
-                  {supportedChainIds.map((chainId) => {
-                    const chain = CHAINS[chainId];
-                    if (!chain) return null;
-                    return (
-                      <button
-                        key={chainId}
-                        onClick={() => setSelectedChain(chainId)}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: '8px',
-                          padding: '8px 10px', borderRadius: '10px',
-                          border: selectedChain === chainId ? `2px solid ${chain.color}` : '1.5px solid var(--line)',
-                          background: selectedChain === chainId ? chain.color + '15' : 'var(--surface)',
-                          cursor: 'pointer', transition: 'all 0.2s ease', textAlign: 'left',
-                        }}
-                      >
-                        <span style={{ fontSize: '16px' }}>{chain.logo}</span>
-                        <div>
-                          <div style={{ fontSize: '11px', fontWeight: 700 }}>{chain.shortName}</div>
-                          <div style={{ fontSize: '10px', color: 'var(--muted)' }}>Testnet</div>
-                        </div>
-                        {selectedChain === chainId && (
-                          <div style={{ marginLeft: 'auto', width: '6px', height: '6px', borderRadius: '50%', background: chain.color }} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ color: currentChain.color, fontSize: '14px' }}>{currentChain.logo}</span>
-                  Paying on <strong style={{ color: 'var(--ink)' }}>{currentChain.name}</strong>
-                  <span style={{ marginLeft: 'auto' }}>
-                    Chain ID: {currentChain.chainId}
-                  </span>
-                </div>
-              </div>
-            )}
 
             {/* QR code */}
             <div className="qr-section">
@@ -293,9 +250,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
                 </li>
                 <li>
                   <span>2</span>
-                  {isMultiChain
-                    ? `Switch to ${currentChain.name} (Chain ID: ${currentChain.chainId})`
-                    : 'Make sure you are on Arc Testnet (Chain ID 5042002)'}
+                  Make sure you are on Arc Testnet (Chain ID: {currentChain.chainId})
                 </li>
                 <li>
                   <span>3</span>

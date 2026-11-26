@@ -37,15 +37,15 @@ export default function LandingPage() {
           </div>
 
           <h1>
-            Accept stablecoin payments
+            Get paid in crypto
             <br />
-            <em>on the Arc Network</em>
+            <em>in under a second</em>
           </h1>
 
           <p>
-            LumiaPay runs on Arc — a Layer-1 blockchain built for programmable
-            money. Accept USDC and EURC with sub-second deterministic finality,
-            predictable fees, and funds straight to your wallet.
+            Accept USDC and EURC on Arc Network. No custody, no volatility, 
+            no complexity. Create a payment link, share it, and receive 
+            stablecoins directly to your wallet with deterministic finality.
           </p>
 
           <div className="hero-cta">
