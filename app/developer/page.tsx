@@ -96,144 +96,60 @@ export default async function DeveloperOverviewPage() {
         <div className="card" style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>Applications</span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
-              background: 'var(--mint)',
-              color: '#1d5c3a',
-              display: 'grid',
-              placeItems: 'center'
-            }}>
-              <Zap size={17} />
-            </div>
+            <div className="dev-stat-icon"><Zap size={17} /></div>
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>
-            {activeApps}
-          </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>
-            {totalApps} total • {testApps} test • {liveApps} live
-          </div>
+          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>{activeApps}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>{totalApps} total • {testApps} test • {liveApps} live</div>
         </div>
 
         {/* Active API Keys */}
         <div className="card" style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>API Keys</span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
-              background: '#dff0ff',
-              color: '#1d71e8',
-              display: 'grid',
-              placeItems: 'center'
-            }}>
-              <Key size={17} />
-            </div>
+            <div className="dev-stat-icon" style={{ background: '#dff0ff', color: '#1d71e8' }}><Key size={17} /></div>
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>
-            {activeKeys}
-          </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>
-            {totalKeys} total • {totalKeys - activeKeys} revoked
-          </div>
+          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>{activeKeys}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>{totalKeys} total • {totalKeys - activeKeys} revoked</div>
         </div>
 
         {/* Webhook Endpoints */}
         <div className="card" style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>Webhook Endpoints</span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
-              background: '#f3e5ff',
-              color: '#7c3aed',
-              display: 'grid',
-              placeItems: 'center'
-            }}>
-              <Webhook size={17} />
-            </div>
+            <div className="dev-stat-icon" style={{ background: '#f3e5ff', color: '#7c3aed' }}><Webhook size={17} /></div>
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>
-            {activeWebhooks}
-          </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>
-            {totalWebhooks} registered • {totalWebhooks - activeWebhooks} disabled
-          </div>
+          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>{activeWebhooks}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>{totalWebhooks} registered • {totalWebhooks - activeWebhooks} disabled</div>
         </div>
 
         {/* API Requests (30 days) */}
         <div className="card" style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>API Requests (30d)</span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
-              background: '#dbf9ec',
-              color: '#0f9d63',
-              display: 'grid',
-              placeItems: 'center'
-            }}>
-              <Activity size={17} />
-            </div>
+            <div className="dev-stat-icon"><Activity size={17} /></div>
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>
-            {totalApiRequests}
-          </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>
-            {successfulRequests} successful • {totalApiRequests - successfulRequests} other
-          </div>
+          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>{totalApiRequests}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>{successfulRequests} successful • {totalApiRequests - successfulRequests} other</div>
         </div>
 
         {/* Webhook Success Rate */}
         <div className="card" style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>Webhook Success Rate</span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
-              background: '#dff8e9',
-              color: '#197946',
-              display: 'grid',
-              placeItems: 'center'
-            }}>
-              <CheckCircle size={17} />
-            </div>
+            <div className="dev-stat-icon"><CheckCircle size={17} /></div>
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>
-            {webhookSuccessRate}%
-          </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>
-            {deliveredEvents} delivered • {failedEvents} failed
-          </div>
+          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>{webhookSuccessRate}%</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>{deliveredEvents} delivered • {failedEvents} failed</div>
         </div>
 
         {/* Total Webhook Events */}
         <div className="card" style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>Webhook Events (30d)</span>
-            <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
-              background: '#fff3cd',
-              color: '#896617',
-              display: 'grid',
-              placeItems: 'center'
-            }}>
-              <TrendingUp size={17} />
-            </div>
+            <div className="dev-stat-icon" style={{ background: '#fff3cd', color: '#896617' }}><TrendingUp size={17} /></div>
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>
-            {totalEvents}
-          </div>
-          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>
-            Last 30 days activity
-          </div>
+          <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '6px' }}>{totalEvents}</div>
+          <div style={{ fontSize: '11.5px', color: 'var(--muted)', fontWeight: 500 }}>Last 30 days activity</div>
         </div>
 
       </div>
@@ -282,33 +198,42 @@ export default async function DeveloperOverviewPage() {
               </div>
             </div>
           ) : (
-            <div className="table-container">
-              <table className="table">
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '500px' }}>
                 <thead>
-                  <tr>
-                    <th>Payment ID</th>
-                    <th>Status</th>
-                    <th>Application</th>
-                    <th>Created</th>
+                  <tr className="dev-table-header">
+                    {['Payment ID', 'Status', 'Application', 'Created'].map(h => (
+                      <th key={h} style={{ padding: '12px 20px', textAlign: 'left', fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--line)', whiteSpace: 'nowrap' }}>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {recentActivity.map((payment: any) => (
-                    <tr key={payment.id}>
-                      <td>
-                        <code className="code-inline">{payment.id.slice(0, 8)}...</code>
+                    <tr key={payment.id} className="dev-table-row">
+                      <td style={{ padding: '12px 20px' }}>
+                        <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', background: 'var(--canvas)', padding: '2px 8px', borderRadius: '6px', border: '1px solid var(--line)' }}>
+                          {payment.id.slice(0, 8)}...
+                        </span>
                       </td>
-                      <td>
-                        <span className={`badge badge-${payment.status}`}>
+                      <td style={{ padding: '12px 20px' }}>
+                        <span className={
+                          payment.status === 'paid' ? 'dev-badge dev-badge-green' :
+                          payment.status === 'detecting' ? 'dev-badge dev-badge-blue' :
+                          payment.status === 'pending' ? 'dev-badge dev-badge-yellow' :
+                          payment.status === 'expired' ? 'dev-badge dev-badge-gray' :
+                          'dev-badge dev-badge-red'
+                        } style={{ textTransform: 'capitalize' }}>
                           {payment.status}
                         </span>
                       </td>
-                      <td>
-                        <code className="code-inline">
+                      <td style={{ padding: '12px 20px' }}>
+                        <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--muted)', background: 'var(--canvas)', padding: '2px 8px', borderRadius: '6px', border: '1px solid var(--line)' }}>
                           {payment.application_id?.slice(0, 8)}...
-                        </code>
+                        </span>
                       </td>
-                      <td className="text-muted">
+                      <td style={{ padding: '12px 20px', fontSize: '12px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>
                         {new Date(payment.created_at).toLocaleDateString()}
                       </td>
                     </tr>

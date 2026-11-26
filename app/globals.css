@@ -3140,3 +3140,9 @@ html {
 /* Sandbox checkout success box */
 .sandbox-success-box { padding: 12px 16px; background: var(--mint); border: 1px solid #bbf7d0; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 [data-theme='dark'] .sandbox-success-box { background: #0a2017; border-color: #1a4a2e; }
+
+/* dev-stat-icon dark mode */
+[data-theme='dark'] .dev-stat-icon {
+  background: #0e2a1d !important;
+  color: #c8ff70 !important;
+}
