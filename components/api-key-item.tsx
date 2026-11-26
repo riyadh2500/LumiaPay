@@ -20,6 +20,7 @@ export default function ApiKeyItem({ apiKey }: ApiKeyItemProps) {
 
   const handleCopy = async () => {
     try {
+      // Only prefix is stored — full key shown once at creation
       await navigator.clipboard.writeText(displayKey)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
@@ -56,7 +57,7 @@ export default function ApiKeyItem({ apiKey }: ApiKeyItemProps) {
       </div>
 
       {/* Key display */}
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '14px' }}>
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
         <div style={{
           flex: 1,
           fontFamily: 'DM Mono, monospace',
@@ -81,17 +82,26 @@ export default function ApiKeyItem({ apiKey }: ApiKeyItemProps) {
           title="Copy key prefix"
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'Copied!' : 'Copy prefix'}
         </button>
       </div>
 
       {/* Security note */}
-      <p style={{ fontSize: '11px', color: 'var(--muted)', margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        Full key shown only once at creation for security. Store it safely.
-      </p>
+      <div style={{
+        fontSize: '12px',
+        color: 'var(--muted)',
+        margin: '0 0 16px',
+        padding: '10px 14px',
+        background: 'var(--canvas)',
+        borderRadius: '8px',
+        border: '1px solid var(--line)',
+        lineHeight: 1.5,
+      }}>
+        🔒 <strong style={{ color: 'var(--ink)' }}>Full key not recoverable.</strong> For security, the complete API key
+        was shown only once when created and is never stored. Only the prefix is saved.
+        <br />
+        If you need the full key, please <strong style={{ color: 'var(--ink)' }}>create a new application</strong> — a fresh key will be generated.
+      </div>
 
       {/* Meta row */}
       <div style={{
