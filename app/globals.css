@@ -2931,3 +2931,155 @@ html {
 [data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
   background: #2f5240;
 }
+
+/* ============================================================
+   DARK MODE — AGGRESSIVE INLINE STYLE OVERRIDES
+   Targets all hardcoded light backgrounds used in developer pages
+   ============================================================ */
+
+/* All white/near-white backgrounds ? dark surface */
+[data-theme='dark'] [style*="background: #fff"],
+[data-theme='dark'] [style*="background: white"],
+[data-theme='dark'] [style*="background: rgb(255"],
+[data-theme='dark'] [style*="background:#fff"],
+[data-theme='dark'] [style*="background-color: white"],
+[data-theme='dark'] [style*="background-color: #fff"] {
+  background: #131f19 !important;
+  color: #f0f7f3 !important;
+}
+
+/* Light green backgrounds */
+[data-theme='dark'] [style*="background: #f0fdf4"],
+[data-theme='dark'] [style*="background: #dcfce7"],
+[data-theme='dark'] [style*="background: #bbf7d0"],
+[data-theme='dark'] [style*="background: #dff8e9"],
+[data-theme='dark'] [style*="background: #dbf9ec"],
+[data-theme='dark'] [style*="background: #e8f5e9"] {
+  background: #0a2017 !important;
+  color: #4ade80 !important;
+  border-color: #1a4a2e !important;
+}
+
+/* Light blue backgrounds */
+[data-theme='dark'] [style*="background: #dff0ff"],
+[data-theme='dark'] [style*="background: #eff6ff"],
+[data-theme='dark'] [style*="background: #dbeafe"],
+[data-theme='dark'] [style*="background: #bfdbfe"] {
+  background: #0a1a2e !important;
+  color: #60a8ff !important;
+  border-color: #1a3050 !important;
+}
+
+/* Light purple backgrounds */
+[data-theme='dark'] [style*="background: #f3e5ff"],
+[data-theme='dark'] [style*="background: #f3e8ff"],
+[data-theme='dark'] [style*="background: #ede9fe"],
+[data-theme='dark'] [style*="background: #e9d5ff"] {
+  background: #1a0a2e !important;
+  color: #c084fc !important;
+  border-color: #3d1a60 !important;
+}
+
+/* Light yellow/amber backgrounds */
+[data-theme='dark'] [style*="background: #fff3cd"],
+[data-theme='dark'] [style*="background: #fef3c7"],
+[data-theme='dark'] [style*="background: #fffbeb"],
+[data-theme='dark'] [style*="background: #fef9c3"],
+[data-theme='dark'] [style*="background: #fff2c8"] {
+  background: #2a1f06 !important;
+  color: #fbbf24 !important;
+  border-color: #4a3510 !important;
+}
+
+/* Light red backgrounds */
+[data-theme='dark'] [style*="background: #ffe7e8"],
+[data-theme='dark'] [style*="background: #fef2f2"],
+[data-theme='dark'] [style*="background: #fee2e2"],
+[data-theme='dark'] [style*="background: #fecaca"],
+[data-theme='dark'] [style*="background: #fff1f1"] {
+  background: #2a0d12 !important;
+  color: #ff7b8a !important;
+  border-color: #4a1a20 !important;
+}
+
+/* Light gray / paper backgrounds */
+[data-theme='dark'] [style*="background: #f8fafc"],
+[data-theme='dark'] [style*="background: #f9fafb"],
+[data-theme='dark'] [style*="background: #f1f5f9"],
+[data-theme='dark'] [style*="background: #f3f4f6"],
+[data-theme='dark'] [style*="background: #e5e7eb"] {
+  background: #0d1a13 !important;
+  color: #f0f7f3 !important;
+}
+
+/* Light lime/mint backgrounds (keep lime bright) */
+[data-theme='dark'] [style*="background: #c8ff7015"],
+[data-theme='dark'] [style*="background: #c8ff7020"] {
+  background: rgba(200,255,112,0.12) !important;
+}
+
+/* Dark text on light bg ? light text */
+[data-theme='dark'] [style*="color: #0f172a"],
+[data-theme='dark'] [style*="color: #1e293b"],
+[data-theme='dark'] [style*="color: #374151"],
+[data-theme='dark'] [style*="color: #111827"],
+[data-theme='dark'] [style*="color: #18181b"] {
+  color: #f0f7f3 !important;
+}
+
+/* Gray muted text */
+[data-theme='dark'] [style*="color: #64748b"],
+[data-theme='dark'] [style*="color: #6b7280"],
+[data-theme='dark'] [style*="color: #71717a"],
+[data-theme='dark'] [style*="color: #9ca3af"],
+[data-theme='dark'] [style*="color: #94a3b8"] {
+  color: #8aab9b !important;
+}
+
+/* Border colors */
+[data-theme='dark'] [style*="border: 1px solid #e2e8f0"],
+[data-theme='dark'] [style*="border: 1.5px solid #e2e8f0"],
+[data-theme='dark'] [style*="borderBottom: 1px solid #f1f5f9"],
+[data-theme='dark'] [style*="border-bottom: 1px solid #f1f5f9"],
+[data-theme='dark'] [style*="borderTop: 1px solid #f1f5f9"],
+[data-theme='dark'] [style*="border: 1px solid #d1d5db"] {
+  border-color: #243d30 !important;
+}
+
+/* Code blocks (docs page) */
+[data-theme='dark'] pre {
+  background: #0a1210 !important;
+  color: #e2e8f0 !important;
+}
+[data-theme='dark'] [style*="background: #0f1117"],
+[data-theme='dark'] [style*="background: #1a1f2e"] {
+  background: #090e0b !important;
+}
+
+/* Sandbox / form areas */
+[data-theme='dark'] [style*="background: #f0fdf4; border: 1px solid #bbf7d0"] {
+  background: #0a2017 !important;
+  border-color: #1a4a2e !important;
+}
+
+/* Table header */
+[data-theme='dark'] thead tr {
+  background: #0d1a13 !important;
+}
+[data-theme='dark'] thead th {
+  background: #0d1a13 !important;
+  color: #8aab9b !important;
+  border-bottom-color: #243d30 !important;
+}
+[data-theme='dark'] tbody tr {
+  border-bottom-color: #243d30 !important;
+}
+[data-theme='dark'] tbody td {
+  color: #f0f7f3 !important;
+}
+
+/* Overflow/table container */
+[data-theme='dark'] [style*="overflowX: auto"],
+[data-theme='dark'] [style*="overflow-x: auto"] {
+  background: #131f19 !important;
+}

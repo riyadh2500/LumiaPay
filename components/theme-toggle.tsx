@@ -9,22 +9,27 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     setMounted(true)
-    // Check saved preference or system preference
     const saved = localStorage.getItem('theme')
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
     const isDark = saved ? saved === 'dark' : prefersDark
     setDark(isDark)
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
+    applyTheme(isDark)
   }, [])
+
+  function applyTheme(isDark: boolean) {
+    const root = document.documentElement
+    root.setAttribute('data-theme', isDark ? 'dark' : 'light')
+    // Also set class for broader selector support
+    root.classList.toggle('dark', isDark)
+  }
 
   function toggle() {
     const next = !dark
     setDark(next)
-    document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light')
+    applyTheme(next)
     localStorage.setItem('theme', next ? 'dark' : 'light')
   }
 
-  // Avoid hydration mismatch
   if (!mounted) return <div style={{ width: 36, height: 36 }} />
 
   return (
