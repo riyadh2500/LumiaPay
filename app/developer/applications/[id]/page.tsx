@@ -67,16 +67,11 @@ export default async function ApplicationDetailPage({
             {application.description || 'No description provided'}
           </p>
 
-          <div style={{ 
-            display: 'flex', 
-            gap: '12px', 
-            marginTop: '16px',
-            alignItems: 'center'
-          }}>
-            <span className={`badge ${application.environment}`}>
+          <div style={{ display: 'flex', gap: '12px', marginTop: '16px', alignItems: 'center' }}>
+            <span className={application.environment === 'live' ? 'dev-badge dev-badge-green' : 'dev-badge dev-badge-yellow'}>
               {application.environment === 'test' ? '🧪 Test' : '🚀 Live'}
             </span>
-            <span className={`badge ${application.status === 'active' ? 'success' : 'muted'}`}>
+            <span className={application.status === 'active' ? 'dev-badge dev-badge-green' : 'dev-badge dev-badge-gray'}>
               {application.status}
             </span>
           </div>
@@ -125,17 +120,20 @@ export default async function ApplicationDetailPage({
                   <div>
                     <p style={{ 
                       fontSize: '13px', 
-                      fontFamily: 'DM Mono', 
-                      color: 'var(--muted)',
-                      margin: '0 0 4px'
+                      fontFamily: 'DM Mono, monospace', 
+                      color: 'var(--ink)',
+                      margin: '0 0 4px',
+                      fontWeight: 600,
                     }}>
                       {key.key_prefix}••••••••••••••••
                     </p>
                     <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>
-                      {key.name || 'Unnamed key'}
+                      {key.key_type === 'publishable' ? 'Default Publishable Key' :
+                       key.key_type === 'secret' ? 'Default Secret Key' :
+                       key.name || 'API Key'}
                     </p>
                   </div>
-                  <span className={`badge ${key.revoked_at ? 'error' : 'success'}`}>
+                  <span className={key.revoked_at ? 'dev-badge dev-badge-red' : 'dev-badge dev-badge-green'}>
                     {key.revoked_at ? 'Revoked' : 'Active'}
                   </span>
                 </div>
@@ -202,7 +200,7 @@ export default async function ApplicationDetailPage({
                       {webhook.events.join(', ')}
                     </p>
                   </div>
-                  <span className={`badge ${webhook.enabled ? 'success' : 'muted'}`}>
+                  <span className={webhook.enabled ? 'dev-badge dev-badge-green' : 'dev-badge dev-badge-gray'}>
                     {webhook.enabled ? 'Active' : 'Disabled'}
                   </span>
                 </div>
@@ -259,10 +257,13 @@ export default async function ApplicationDetailPage({
                   <p style={{ fontSize: '14px', fontWeight: 600, margin: '0 0 4px' }}>
                     {payment.amount} {payment.currency}
                   </p>
-                  <span className={`badge ${
-                    payment.status === 'paid' ? 'success' : 
-                    payment.status === 'pending' ? 'warning' : 'muted'
-                  }`}>
+                  <span className={
+                    payment.status === 'paid' ? 'dev-badge dev-badge-green' :
+                    payment.status === 'pending' ? 'dev-badge dev-badge-yellow' :
+                    payment.status === 'detecting' ? 'dev-badge dev-badge-blue' :
+                    payment.status === 'expired' ? 'dev-badge dev-badge-gray' :
+                    'dev-badge dev-badge-red'
+                  } style={{ textTransform: 'capitalize' }}>
                     {payment.status}
                   </span>
                 </div>
