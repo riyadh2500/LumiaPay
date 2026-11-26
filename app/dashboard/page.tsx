@@ -3,6 +3,7 @@ import { requireUser } from '@/components/require-user';
 import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
 import CurrencyBadge from '@/components/currency-badge';
+import SendReceiveTabs from '@/components/send-receive-tabs';
 import {
   ArrowUpRight, Plus, BarChart3, CheckCircle,
   Clock, TrendingUp, AlertCircle, Hourglass, XCircle,
@@ -197,6 +198,16 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {/* ── Send / Receive ── */}
+      <div style={{ marginTop: '32px' }}>
+        <div className="split-head" style={{ marginBottom: '0' }}>
+          <h2 className="section-title">Send & Receive</h2>
+          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Powered by Circle Wallet</span>
+        </div>
+        <SendReceiveTabs />
+      </div>
+
     </AppShell>
   );
 }
