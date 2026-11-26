@@ -62,9 +62,16 @@ export default function CircleWalletSetup() {
         return
       }
 
-      // 2. Load Circle Web SDK dynamically
-      const circleModule = await import('@circle-fin/w3s-pw-web-sdk' as any)
-      const W3SSdk = circleModule.W3SSdk
+      // 2. Load Circle Web SDK (browser-only, lazy)
+      let W3SSdk: any
+      try {
+        const { loadCircleSDK } = await import('@/lib/circle/sdk')
+        W3SSdk = await loadCircleSDK()
+      } catch {
+        setError('Circle SDK failed to load. Please refresh and try again.')
+        setStep('no-wallet')
+        return
+      }
       const sdk = new W3SSdk({
         appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! }
       })
