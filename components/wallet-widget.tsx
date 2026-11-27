@@ -9,6 +9,8 @@ interface WalletInfo {
   usdcBalance: string
 }
 
+const DISCONNECT_KEY = 'circle_wallet_disconnected'
+
 export default function WalletWidget() {
   const [wallet, setWallet] = useState<WalletInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -17,7 +19,16 @@ export default function WalletWidget() {
   const [disconnecting, setDisconnecting] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { fetchWallet() }, [])
+  useEffect(() => {
+    // If user manually disconnected, don't auto-load
+    const isDisconnected = localStorage.getItem(DISCONNECT_KEY) === 'true'
+    if (isDisconnected) {
+      setLoading(false)
+      setWallet(null)
+      return
+    }
+    fetchWallet()
+  }, [])
 
   // Close on outside click
   useEffect(() => {
@@ -35,8 +46,15 @@ export default function WalletWidget() {
     try {
       const res = await fetch('/api/circle/wallet')
       const data = await res.json()
-      if (data.wallet) setWallet(data.wallet)
-      else setWallet(null)
+      if (data.wallet) {
+        setWallet(data.wallet)
+        // Clear disconnect flag when successfully loaded
+        localStorage.removeItem(DISCONNECT_KEY)
+        // Notify settings form to refresh
+        window.dispatchEvent(new Event('circle_wallet_connected'))
+      } else {
+        setWallet(null)
+      }
     } catch {}
     finally { setLoading(false) }
   }
@@ -50,23 +68,32 @@ export default function WalletWidget() {
 
   function disconnect() {
     setDisconnecting(true)
-    // Clear wallet from state (session-level disconnect)
-    // The Circle wallet still exists on Circle's servers
-    // but we remove it from the UI
     setTimeout(() => {
+      // Save disconnect state to localStorage
+      localStorage.setItem(DISCONNECT_KEY, 'true')
       setWallet(null)
       setDisconnecting(false)
       setOpen(false)
-    }, 500)
+      // Notify settings form to clear wallet address
+      window.dispatchEvent(new Event('circle_wallet_disconnected'))
+    }, 400)
   }
 
-  async function setupWallet() {
+  async function connect() {
     setOpen(false)
+    setLoading(true)
+    // Clear disconnect flag
+    localStorage.removeItem(DISCONNECT_KEY)
+
     try {
       const initRes = await fetch('/api/circle/init-user', { method: 'POST' })
       const initData = await initRes.json()
-      if (!initRes.ok) return
-      if (!initData.needsSetup) { await fetchWallet(); return }
+      if (!initRes.ok) { setLoading(false); return }
+
+      if (!initData.needsSetup) {
+        await fetchWallet()
+        return
+      }
 
       const { loadCircleSDK } = await import('@/lib/circle/sdk')
       const W3SSdk = await loadCircleSDK()
@@ -77,7 +104,7 @@ export default function WalletWidget() {
         sdk.execute(initData.challengeId, (err: any) => { if (err) reject(err); else resolve() })
       })
       await fetchWallet()
-    } catch {}
+    } catch { setLoading(false) }
   }
 
   const balance = parseFloat(wallet?.usdcBalance || '0').toFixed(2)
@@ -128,24 +155,24 @@ export default function WalletWidget() {
           zIndex: 1000, overflow: 'hidden',
         }}>
 
-          {/* ── No wallet ── */}
+          {/* ── No wallet / disconnected ── */}
           {!wallet && !loading && (
             <div style={{ padding: '24px', textAlign: 'center' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--mint)', color: '#1d5c3a', display: 'grid', placeItems: 'center', margin: '0 auto 12px' }}>
                 <Wallet size={22} strokeWidth={1.5} />
               </div>
               <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', marginBottom: '6px' }}>
-                No Wallet Connected
+                Wallet Disconnected
               </div>
               <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '16px' }}>
-                Create a Circle Wallet to manage USDC on Arc
+                Reconnect your Circle Wallet to manage USDC on Arc
               </div>
               <button
-                onClick={setupWallet}
+                onClick={connect}
                 className="button lime"
                 style={{ width: '100%', justifyContent: 'center', fontSize: '13px', padding: '11px' }}
               >
-                <Wallet size={14} /> Create Circle Wallet
+                <Wallet size={14} /> Connect Circle Wallet
               </button>
             </div>
           )}
@@ -153,7 +180,7 @@ export default function WalletWidget() {
           {/* ── Loading ── */}
           {loading && (
             <div style={{ padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', color: 'var(--muted)', fontSize: '13px' }}>
-              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Loading wallet...
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Connecting...
             </div>
           )}
 
@@ -173,8 +200,6 @@ export default function WalletWidget() {
                     ● Connected
                   </span>
                 </div>
-
-                {/* Balance */}
                 <div style={{ textAlign: 'center', padding: '6px 0' }}>
                   <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1px', color: 'var(--ink)' }}>
                     ${balance}
@@ -192,17 +217,11 @@ export default function WalletWidget() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    onClick={copyAddress}
-                    style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}
-                  >
+                  <button onClick={copyAddress} style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
                     {copied ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
                   </button>
-                  <a
-                    href={`https://explorer.testnet.arc.io/address/${wallet.address}`}
-                    target="_blank" rel="noopener noreferrer"
-                    style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', display: 'flex', alignItems: 'center', fontSize: '11px', color: 'var(--muted)' }}
-                  >
+                  <a href={`https://explorer.testnet.arc.io/address/${wallet.address}`} target="_blank" rel="noopener noreferrer"
+                    style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', display: 'flex', alignItems: 'center', fontSize: '11px', color: 'var(--muted)' }}>
                     <ExternalLink size={11} />
                   </a>
                 </div>
@@ -210,17 +229,12 @@ export default function WalletWidget() {
 
               {/* Refresh + Disconnect */}
               <div style={{ padding: '10px 20px', display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={fetchWallet}
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px', borderRadius: '10px', border: '1.5px solid var(--line)', background: 'var(--canvas)', color: 'var(--muted)', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}
-                >
+                <button onClick={fetchWallet}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px', borderRadius: '10px', border: '1.5px solid var(--line)', background: 'var(--canvas)', color: 'var(--muted)', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
                   <RefreshCw size={13} /> Refresh
                 </button>
-                <button
-                  onClick={disconnect}
-                  disabled={disconnecting}
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px', borderRadius: '10px', border: '1.5px solid #fecaca', background: '#ffe7e8', color: 'var(--danger)', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}
-                >
+                <button onClick={disconnect} disabled={disconnecting}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px', borderRadius: '10px', border: '1.5px solid #fecaca', background: '#ffe7e8', color: 'var(--danger)', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
                   {disconnecting
                     ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
                     : <><LogOut size={13} /> Disconnect</>}

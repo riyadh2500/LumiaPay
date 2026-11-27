@@ -30,11 +30,36 @@ export default function SettingsForm() {
       .catch(() => {})
       .finally(() => setFetching(false));
 
-    // Auto-load Circle wallet address
-    loadCircleWallet();
+    // Auto-load Circle wallet address (only if not disconnected)
+    const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true'
+    if (!isDisconnected) {
+      loadCircleWallet();
+    }
+
+    // Listen for wallet connect/disconnect events from widget
+    function onConnect() { loadCircleWallet() }
+    function onDisconnect() {
+      setWalletAddress('')
+      // Clear wallet from merchant profile
+      fetch('/api/merchant', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ business_name: businessName || 'My Store', wallet_address: '' }),
+      }).catch(() => {})
+    }
+
+    window.addEventListener('circle_wallet_connected', onConnect)
+    window.addEventListener('circle_wallet_disconnected', onDisconnect)
+    return () => {
+      window.removeEventListener('circle_wallet_connected', onConnect)
+      window.removeEventListener('circle_wallet_disconnected', onDisconnect)
+    }
   }, []);
 
   async function loadCircleWallet() {
+    const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true'
+    if (isDisconnected) return
+
     setWalletLoading(true);
     try {
       const res = await fetch('/api/circle/wallet');
