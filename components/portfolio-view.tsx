@@ -14,94 +14,62 @@ interface PortfolioData {
   portfolio: PortfolioItem[]; totalUsdc: string; totalEurc: string; walletCount: number
 }
 
-// Chain logos as inline SVGs
-function ChainLogo({ chainId, color }: { chainId: string; color: string }) {
-  const bg = color + '18'
-  const border = color + '35'
-  const wrap = { width: '44px', height: '44px', borderRadius: '12px', background: bg, border: `1.5px solid ${border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 as const }
+// Chain logos — real images from /public/chains/, fallback SVG for missing ones
+function ChainLogo({ chainId }: { chainId: string }) {
+  const imageMap: Record<string, string> = {
+    'ARC-TESTNET':   '/chains/arc.webp',
+    'ETH-SEPOLIA':   '/chains/ethereum.png',
+    'ARB-SEPOLIA':   '/chains/arbitrum.png',
+    'BASE-SEPOLIA':  '/chains/base.jpeg',
+    'OP-SEPOLIA':    '/chains/optimism.png',
+    'MATIC-AMOY':    '/chains/polygon.png',
+    'AVAX-FUJI':     '/chains/avalanche.png',
+    'APTOS-TESTNET': '/chains/aptos.png',
+    'MONAD-TESTNET': '/chains/monad.png',
+  }
 
-  const logos: Record<string, React.ReactNode> = {
-    'ARC-TESTNET': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <polygon points="16,3 29,27 3,27" stroke={color} strokeWidth="2.5" fill="none"/>
-        <polygon points="16,11 24,25 8,25" fill={color} opacity="0.7"/>
-      </svg>
-    ),
-    'ETH-SEPOLIA': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <path d="M16 3L5 17L16 21L27 17Z" fill={color} opacity="0.6"/>
-        <path d="M16 23L5 19L16 29L27 19Z" fill={color}/>
-        <path d="M16 3L27 17L16 21L5 17Z" fill={color} opacity="0.9"/>
-      </svg>
-    ),
-    'ARB-SEPOLIA': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="12" stroke={color} strokeWidth="2"/>
-        <path d="M11 23L16 10L21 23" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M12.5 19H19.5" stroke={color} strokeWidth="2" strokeLinecap="round"/>
-      </svg>
-    ),
-    'BASE-SEPOLIA': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="12" fill={color} opacity="0.15" stroke={color} strokeWidth="2"/>
-        <circle cx="16" cy="16" r="6" fill={color}/>
-      </svg>
-    ),
-    'OP-SEPOLIA': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="12" fill={color} opacity="0.15" stroke={color} strokeWidth="2"/>
-        <ellipse cx="13" cy="16" rx="4" ry="6" fill={color}/>
-        <ellipse cx="20" cy="16" rx="4" ry="6" fill={color} opacity="0.6"/>
-      </svg>
-    ),
-    'MATIC-AMOY': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <path d="M16 3L28 10V22L16 29L4 22V10Z" stroke={color} strokeWidth="2" fill={color} opacity="0.1"/>
-        <path d="M11 16L16 12L21 16L16 20Z" fill={color}/>
-      </svg>
-    ),
-    'AVAX-FUJI': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <path d="M16 3L29 27H3Z" stroke={color} strokeWidth="2" fill={color} opacity="0.1"/>
-        <path d="M12 22L16 13L20 22" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="13.5" y1="19" x2="18.5" y2="19" stroke={color} strokeWidth="2" strokeLinecap="round"/>
-      </svg>
-    ),
+  // Fallback SVG logos for chains without image files
+  const svgMap: Record<string, React.ReactNode> = {
     'SOL-DEVNET': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <path d="M7 10H25L22 13H10Z" fill={color}/>
-        <path d="M7 16H22L25 19H10Z" fill={color} opacity="0.7"/>
-        <path d="M10 22H25L22 25H7Z" fill={color} opacity="0.5"/>
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <path d="M7 10H25L22 13H10Z" fill="#9945FF"/>
+        <path d="M7 16H22L25 19H10Z" fill="#9945FF" opacity="0.7"/>
+        <path d="M10 22H25L22 25H7Z" fill="#9945FF" opacity="0.5"/>
       </svg>
     ),
     'UNI-SEPOLIA': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="13" r="5" stroke={color} strokeWidth="2.5"/>
-        <line x1="16" y1="18" x2="16" y2="27" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="11" y1="24" x2="21" y2="24" stroke={color} strokeWidth="2" strokeLinecap="round"/>
-      </svg>
-    ),
-    'MONAD-TESTNET': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <rect x="7" y="7" width="18" height="18" rx="4" stroke={color} strokeWidth="2" fill={color} opacity="0.1"/>
-        <rect x="12" y="12" width="8" height="8" rx="2" fill={color}/>
-      </svg>
-    ),
-    'APTOS-TESTNET': (
-      <svg width={22} height={22} viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="16" r="12" stroke={color} strokeWidth="2"/>
-        <circle cx="16" cy="16" r="5" fill={color}/>
-        <line x1="16" y1="4" x2="16" y2="11" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="16" y1="21" x2="16" y2="28" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="4" y1="16" x2="11" y2="16" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="21" y1="16" x2="28" y2="16" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="13" r="5" stroke="#FF007A" strokeWidth="2.5"/>
+        <line x1="16" y1="18" x2="16" y2="27" stroke="#FF007A" strokeWidth="2.5" strokeLinecap="round"/>
+        <line x1="11" y1="24" x2="21" y2="24" stroke="#FF007A" strokeWidth="2" strokeLinecap="round"/>
       </svg>
     ),
   }
 
+  const imgSrc = imageMap[chainId]
+
   return (
-    <div style={wrap}>
-      {logos[chainId] ?? <span style={{ fontSize: '13px', fontWeight: 800, color }}>{chainId.slice(0, 3)}</span>}
+    <div style={{
+      width: '44px', height: '44px', borderRadius: '50%',
+      overflow: 'hidden', flexShrink: 0,
+      background: '#f1f5f9',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.10)',
+    }}>
+      {imgSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imgSrc}
+          alt={chainId}
+          style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '50%' }}
+        />
+      ) : svgMap[chainId] ? (
+        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {svgMap[chainId]}
+        </div>
+      ) : (
+        <span style={{ fontSize: '13px', fontWeight: 800, color: '#64748b' }}>{chainId.slice(0, 3)}</span>
+      )}
     </div>
   )
 }
@@ -252,7 +220,7 @@ export default function PortfolioView() {
 
           return (
             <div key={item.chain.id} className="card" style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <ChainLogo chainId={item.chain.id} color={item.chain.color} />
+              <ChainLogo chainId={item.chain.id} />
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '3px', flexWrap: 'wrap' as const }}>
