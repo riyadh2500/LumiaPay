@@ -224,13 +224,19 @@ export default function PortfolioView() {
               </div>
 
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: item.hasWallet ? 'var(--ink)' : 'var(--muted)', marginBottom: '3px' }}>
-                  ${usdcAmt.toFixed(2)} <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>USDC</span>
-                </div>
-                {item.chain.eurc && (
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: eurcAmt > 0 ? '#7c3aed' : 'var(--muted)' }}>
-                    €{eurcAmt.toFixed(2)} <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>EURC</span>
-                  </div>
+                {item.hasWallet ? (
+                  <>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--ink)', marginBottom: '3px' }}>
+                      ${usdcAmt.toFixed(2)} <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>USDC</span>
+                    </div>
+                    {item.chain.eurc && (
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: eurcAmt > 0 ? '#7c3aed' : 'var(--muted)' }}>
+                        €{eurcAmt.toFixed(2)} <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600 }}>EURC</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>—</div>
                 )}
               </div>
             </div>
