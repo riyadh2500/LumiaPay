@@ -84,6 +84,7 @@ export default function PortfolioView() {
   const [error, setError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [disconnected, setDisconnected] = useState(false)
+  const [creatingWallets, setCreatingWallets] = useState(false)
 
   useEffect(() => {
     const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true'
@@ -115,6 +116,46 @@ export default function PortfolioView() {
       setData(json)
     } catch { setError('Failed to load portfolio') }
     finally { setLoading(false); setRefreshing(false) }
+  }
+
+  async function createAllWallets() {
+    setCreatingWallets(true)
+    setError('')
+    try {
+      const res = await fetch('/api/circle/create-all-wallets', { method: 'POST' })
+      const json = await res.json()
+      if (!res.ok) {
+        setError(json.error || 'Failed to create wallets')
+        setCreatingWallets(false)
+        return
+      }
+
+      // If there are challengeIds, execute them with Circle SDK
+      if (json.challengeIds && json.challengeIds.length > 0) {
+        const { loadCircleSDK } = await import('@/lib/circle/sdk')
+        const W3SSdk = await loadCircleSDK()
+        const sdk = new W3SSdk({ appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! } })
+        await sdk.getDeviceId()
+        sdk.setAuthentication({ userToken: json.userToken, encryptionKey: json.encryptionKey })
+
+        // Execute all challenges sequentially
+        for (const challengeId of json.challengeIds) {
+          await new Promise<void>((resolve, reject) => {
+            sdk.execute(challengeId, (err: any) => {
+              if (err) reject(err)
+              else resolve()
+            })
+          })
+        }
+      }
+
+      // Refresh portfolio after creation
+      await fetchPortfolio()
+      setCreatingWallets(false)
+    } catch (err: any) {
+      setError(err.message || 'Failed to create wallets')
+      setCreatingWallets(false)
+    }
   }
 
   // ── Disconnected ──
@@ -181,11 +222,30 @@ export default function PortfolioView() {
       {/* ── Chain Balances ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
         <h2 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>Chain Balances</h2>
-        <button onClick={() => fetchPortfolio(true)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 700 }}>
-          <RefreshCw size={13} style={{ animation: refreshing ? 'spin 1s linear infinite' : 'none' }} />
-          {refreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          {data.walletCount < 9 && (
+            <button
+              onClick={createAllWallets}
+              disabled={creatingWallets}
+              className="button lime"
+              style={{ fontSize: '12px', padding: '7px 12px', display: 'flex', alignItems: 'center', gap: '5px' }}
+            >
+              {creatingWallets ? (
+                <>
+                  <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
+                  Creating...
+                </>
+              ) : (
+                <>⚡ Create All Wallets</>
+              )}
+            </button>
+          )}
+          <button onClick={() => fetchPortfolio(true)}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 700 }}>
+            <RefreshCw size={13} style={{ animation: refreshing ? 'spin 1s linear infinite' : 'none' }} />
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
