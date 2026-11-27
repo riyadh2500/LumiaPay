@@ -41,8 +41,12 @@ export async function GET(req: NextRequest) {
           const bals = balRes.data?.tokenBalances ?? [];
           bals.forEach((b: any) => {
             const amount = parseFloat(b.amount ?? '0') || 0;
-            if (b.token?.symbol === 'USDC') totalUsdc += amount;
-            if (b.token?.symbol === 'EURC') totalEurc += amount;
+            const symbol = b.token?.symbol;
+            const isNative = b.token?.isNative;
+
+            // Only count non-native tokens to avoid double-counting Arc's duplicate USDC
+            if (symbol === 'USDC' && !isNative) totalUsdc += amount;
+            if (symbol === 'EURC' && !isNative) totalEurc += amount;
           });
         } catch {
           // ignore per-wallet errors

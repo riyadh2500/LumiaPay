@@ -47,8 +47,11 @@ export async function GET(req: NextRequest) {
             walletId: w.id,
           })
           const bals = balRes.data?.tokenBalances ?? []
-          const usdc = bals.find((b: any) => b.token?.symbol === 'USDC')
-          const eurc = bals.find((b: any) => b.token?.symbol === 'EURC')
+          // Only count non-native tokens to avoid duplicate counting (Arc has both native + ERC20 USDC)
+          const usdc = bals.find((b: any) => b.token?.symbol === 'USDC' && !b.token?.isNative)
+            ?? bals.find((b: any) => b.token?.symbol === 'USDC') // fallback for chains with only native
+          const eurc = bals.find((b: any) => b.token?.symbol === 'EURC' && !b.token?.isNative)
+            ?? bals.find((b: any) => b.token?.symbol === 'EURC')
           balanceMap[w.blockchain] = {
             usdc: usdc?.amount ?? '0',
             eurc: eurc?.amount ?? '0',
