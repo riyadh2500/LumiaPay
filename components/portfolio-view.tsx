@@ -14,7 +14,7 @@ interface PortfolioData {
   portfolio: PortfolioItem[]; totalUsdc: string; totalEurc: string; walletCount: number
 }
 
-// Chain logos — real images from /public/chains/, fallback SVG for missing ones
+// Chain logos — real images from /public/chains/
 function ChainLogo({ chainId }: { chainId: string }) {
   const imageMap: Record<string, string> = {
     'ARC-TESTNET':   '/chains/arc.webp',
@@ -26,24 +26,6 @@ function ChainLogo({ chainId }: { chainId: string }) {
     'AVAX-FUJI':     '/chains/avalanche.png',
     'APTOS-TESTNET': '/chains/aptos.png',
     'MONAD-TESTNET': '/chains/monad.png',
-  }
-
-  // Fallback SVG logos for chains without image files
-  const svgMap: Record<string, React.ReactNode> = {
-    'SOL-DEVNET': (
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-        <path d="M7 10H25L22 13H10Z" fill="#9945FF"/>
-        <path d="M7 16H22L25 19H10Z" fill="#9945FF" opacity="0.7"/>
-        <path d="M10 22H25L22 25H7Z" fill="#9945FF" opacity="0.5"/>
-      </svg>
-    ),
-    'UNI-SEPOLIA': (
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-        <circle cx="16" cy="13" r="5" stroke="#FF007A" strokeWidth="2.5"/>
-        <line x1="16" y1="18" x2="16" y2="27" stroke="#FF007A" strokeWidth="2.5" strokeLinecap="round"/>
-        <line x1="11" y1="24" x2="21" y2="24" stroke="#FF007A" strokeWidth="2" strokeLinecap="round"/>
-      </svg>
-    ),
   }
 
   const imgSrc = imageMap[chainId]
@@ -63,10 +45,6 @@ function ChainLogo({ chainId }: { chainId: string }) {
           alt={chainId}
           style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '50%' }}
         />
-      ) : svgMap[chainId] ? (
-        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {svgMap[chainId]}
-        </div>
       ) : (
         <span style={{ fontSize: '13px', fontWeight: 800, color: '#64748b' }}>{chainId.slice(0, 3)}</span>
       )}
@@ -82,8 +60,6 @@ const EXPLORER_MAP: Record<string, string> = {
   'OP-SEPOLIA':    'https://sepolia-optimism.etherscan.io/address/',
   'MATIC-AMOY':    'https://amoy.polygonscan.com/address/',
   'AVAX-FUJI':     'https://testnet.snowtrace.io/address/',
-  'SOL-DEVNET':    'https://explorer.solana.com/address/',
-  'UNI-SEPOLIA':   'https://sepolia.uniscan.xyz/address/',
 }
 
 function DisconnectedState() {

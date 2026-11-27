@@ -15,8 +15,6 @@ const ALL_CHAINS = [
   { id: 'OP-SEPOLIA',   name: 'Optimism',  shortName: 'OP',    color: '#FF0420', eurc: false },
   { id: 'MATIC-AMOY',   name: 'Polygon',   shortName: 'MATIC', color: '#8247E5', eurc: false },
   { id: 'AVAX-FUJI',    name: 'Avalanche', shortName: 'AVAX',  color: '#E84142', eurc: true  },
-  { id: 'SOL-DEVNET',   name: 'Solana',    shortName: 'SOL',   color: '#9945FF', eurc: true  },
-  { id: 'UNI-SEPOLIA',  name: 'Unichain',  shortName: 'UNI',   color: '#FF007A', eurc: false },
   { id: 'MONAD-TESTNET',name: 'Monad',     shortName: 'MON',   color: '#8B5CF6', eurc: false },
   { id: 'APTOS-TESTNET',name: 'Aptos',     shortName: 'APT',   color: '#00D4AA', eurc: false },
 ];
