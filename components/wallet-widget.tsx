@@ -7,6 +7,8 @@ interface WalletInfo {
   id: string
   address: string
   usdcBalance: string
+  eurcBalance?: string
+  extraAddresses?: { blockchain: string; address: string }[]
 }
 
 const DISCONNECT_KEY = 'circle_wallet_disconnected'
@@ -15,27 +17,19 @@ export default function WalletWidget() {
   const [wallet, setWallet] = useState<WalletInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
   const [disconnecting, setDisconnecting] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // If user manually disconnected, don't auto-load
     const isDisconnected = localStorage.getItem(DISCONNECT_KEY) === 'true'
-    if (isDisconnected) {
-      setLoading(false)
-      setWallet(null)
-      return
-    }
+    if (isDisconnected) { setLoading(false); setWallet(null); return }
     fetchWallet()
   }, [])
 
-  // Close on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
@@ -48,9 +42,7 @@ export default function WalletWidget() {
       const data = await res.json()
       if (data.wallet) {
         setWallet(data.wallet)
-        // Clear disconnect flag when successfully loaded
         localStorage.removeItem(DISCONNECT_KEY)
-        // Notify settings form to refresh
         window.dispatchEvent(new Event('circle_wallet_connected'))
       } else {
         setWallet(null)
@@ -59,22 +51,19 @@ export default function WalletWidget() {
     finally { setLoading(false) }
   }
 
-  function copyAddress() {
-    if (!wallet) return
-    navigator.clipboard.writeText(wallet.address)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  function copyAddr(addr: string, key: string) {
+    navigator.clipboard.writeText(addr)
+    setCopied(key)
+    setTimeout(() => setCopied(null), 2000)
   }
 
   function disconnect() {
     setDisconnecting(true)
     setTimeout(() => {
-      // Save disconnect state to localStorage
       localStorage.setItem(DISCONNECT_KEY, 'true')
       setWallet(null)
       setDisconnecting(false)
       setOpen(false)
-      // Notify settings form to clear wallet address
       window.dispatchEvent(new Event('circle_wallet_disconnected'))
     }, 400)
   }
@@ -82,18 +71,12 @@ export default function WalletWidget() {
   async function connect() {
     setOpen(false)
     setLoading(true)
-    // Clear disconnect flag
     localStorage.removeItem(DISCONNECT_KEY)
-
     try {
       const initRes = await fetch('/api/circle/init-user', { method: 'POST' })
       const initData = await initRes.json()
       if (!initRes.ok) { setLoading(false); return }
-
-      if (!initData.needsSetup) {
-        await fetchWallet()
-        return
-      }
+      if (!initData.needsSetup) { await fetchWallet(); return }
 
       const { loadCircleSDK } = await import('@/lib/circle/sdk')
       const W3SSdk = await loadCircleSDK()
@@ -107,10 +90,10 @@ export default function WalletWidget() {
     } catch { setLoading(false) }
   }
 
-  const balance = parseFloat(wallet?.usdcBalance || '0').toFixed(2)
-  const shortAddress = wallet
-    ? `${wallet.address.slice(0, 6)}...${wallet.address.slice(-4)}`
-    : ''
+  const usdc = parseFloat(wallet?.usdcBalance || '0')
+  const eurc = parseFloat(wallet?.eurcBalance || '0')
+  const balance = usdc.toFixed(2)
+  const shortAddress = wallet ? `${wallet.address.slice(0, 6)}...${wallet.address.slice(-4)}` : ''
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative' }}>
@@ -149,29 +132,21 @@ export default function WalletWidget() {
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-          width: '280px', background: 'var(--surface)',
+          width: '290px', background: 'var(--surface)',
           border: '1.5px solid var(--line)', borderRadius: '16px',
           boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
           zIndex: 1000, overflow: 'hidden',
         }}>
 
-          {/* ── No wallet / disconnected ── */}
+          {/* ── No wallet ── */}
           {!wallet && !loading && (
             <div style={{ padding: '24px', textAlign: 'center' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--mint)', color: '#1d5c3a', display: 'grid', placeItems: 'center', margin: '0 auto 12px' }}>
                 <Wallet size={22} strokeWidth={1.5} />
               </div>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', marginBottom: '6px' }}>
-                Wallet Disconnected
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '16px' }}>
-                Reconnect your Circle Wallet to manage USDC on Arc
-              </div>
-              <button
-                onClick={connect}
-                className="button lime"
-                style={{ width: '100%', justifyContent: 'center', fontSize: '13px', padding: '11px' }}
-              >
+              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)', marginBottom: '6px' }}>Wallet Disconnected</div>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '16px' }}>Reconnect your Circle Wallet</div>
+              <button onClick={connect} className="button lime" style={{ width: '100%', justifyContent: 'center', fontSize: '13px', padding: '11px' }}>
                 <Wallet size={14} /> Connect Circle Wallet
               </button>
             </div>
@@ -200,25 +175,33 @@ export default function WalletWidget() {
                     ● Connected
                   </span>
                 </div>
+
+                {/* Balance */}
                 <div style={{ textAlign: 'center', padding: '6px 0' }}>
                   <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1px', color: 'var(--ink)' }}>
                     ${balance}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px' }}>USDC · Arc Testnet</div>
+                  {eurc > 0 && (
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#7c3aed', marginTop: '2px' }}>
+                      + €{eurc.toFixed(2)} EURC
+                    </div>
+                  )}
+                  <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '3px' }}>
+                    USDC{eurc > 0 ? ' + EURC' : ''} · All chains
+                  </div>
                 </div>
               </div>
 
-              {/* Address */}
-              <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              {/* EVM Address */}
+              <div style={{ padding: '10px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
-                  <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>Address</div>
-                  <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
-                    {shortAddress}
-                  </div>
+                  <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>EVM Address</div>
+                  <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>{shortAddress}</div>
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <button onClick={copyAddress} style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
-                    {copied ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
+                  <button onClick={() => copyAddr(wallet.address, 'evm')}
+                    style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
+                    {copied === 'evm' ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
                   </button>
                   <a href={`https://explorer.testnet.arc.io/address/${wallet.address}`} target="_blank" rel="noopener noreferrer"
                     style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', display: 'flex', alignItems: 'center', fontSize: '11px', color: 'var(--muted)' }}>
@@ -226,6 +209,24 @@ export default function WalletWidget() {
                   </a>
                 </div>
               </div>
+
+              {/* Extra addresses (e.g. Aptos) */}
+              {wallet.extraAddresses && wallet.extraAddresses.map((extra) => {
+                const shortExtra = `${extra.address.slice(0, 6)}...${extra.address.slice(-4)}`
+                const label = extra.blockchain.replace('-TESTNET', '').replace('-DEVNET', '')
+                return (
+                  <div key={extra.blockchain} style={{ padding: '10px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                      <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>{label} Address</div>
+                      <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>{shortExtra}</div>
+                    </div>
+                    <button onClick={() => copyAddr(extra.address, extra.blockchain)}
+                      style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
+                      {copied === extra.blockchain ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
+                    </button>
+                  </div>
+                )
+              })}
 
               {/* Refresh + Disconnect */}
               <div style={{ padding: '10px 20px', display: 'flex', gap: '8px' }}>
@@ -235,9 +236,7 @@ export default function WalletWidget() {
                 </button>
                 <button onClick={disconnect} disabled={disconnecting}
                   style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px', borderRadius: '10px', border: '1.5px solid #fecaca', background: '#ffe7e8', color: 'var(--danger)', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
-                  {disconnecting
-                    ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
-                    : <><LogOut size={13} /> Disconnect</>}
+                  {disconnecting ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <><LogOut size={13} /> Disconnect</>}
                 </button>
               </div>
             </>
