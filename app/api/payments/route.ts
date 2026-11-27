@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
         const tokenRes = await import('@/lib/circle/client').then(m => m.circleClient.createUserToken({ userId: user.id }));
         const { userToken } = tokenRes.data!;
         const walletsRes = await import('@/lib/circle/client').then(m => m.circleClient.listWallets({ userToken }));
-        const aptosWallet = walletsRes.data?.wallets?.find((w: any) => w.blockchain === 'APTOS-TESTNET');
+        const aptosWallet = walletsRes.data?.wallets?.find((w: any) => w.blockchain === 'Aptos_Testnet');
         if (aptosWallet?.address) walletAddress = aptosWallet.address;
       } catch {
         return err('Could not fetch Aptos wallet address.', 400);

@@ -8,16 +8,16 @@ import { circleClient } from '@/lib/circle/client';
  * eurc: true = EURC supported on this chain
  */
 const ALL_CHAINS = [
-  { id: 'ARC-TESTNET',  name: 'Arc',       shortName: 'Arc',   color: '#c8ff70', eurc: true  },
-  { id: 'ETH-SEPOLIA',  name: 'Ethereum',  shortName: 'ETH',   color: '#627EEA', eurc: true  },
-  { id: 'ARB-SEPOLIA',  name: 'Arbitrum',  shortName: 'ARB',   color: '#28A0F0', eurc: false },
-  { id: 'BASE-SEPOLIA', name: 'Base',      shortName: 'Base',  color: '#0052FF', eurc: true  },
-  { id: 'OP-SEPOLIA',   name: 'Optimism',  shortName: 'OP',    color: '#FF0420', eurc: false },
-  { id: 'MATIC-AMOY',   name: 'Polygon',   shortName: 'MATIC', color: '#8247E5', eurc: false },
-  { id: 'AVAX-FUJI',    name: 'Avalanche', shortName: 'AVAX',  color: '#E84142', eurc: true  },
-  { id: 'MONAD-TESTNET',name: 'Monad',     shortName: 'MON',   color: '#8B5CF6', eurc: false },
-  { id: 'APTOS-TESTNET',name: 'Aptos',     shortName: 'APT',   color: '#00D4AA', eurc: false },
-  { id: 'Sui_Testnet',  name: 'Sui',       shortName: 'SUI',   color: '#6FBCF0', eurc: false },
+  { id: 'Arc_Testnet',          name: 'Arc',       shortName: 'Arc',   color: '#c8ff70', eurc: true  },
+  { id: 'Ethereum_Sepolia',     name: 'Ethereum',  shortName: 'ETH',   color: '#627EEA', eurc: true  },
+  { id: 'Arbitrum_Sepolia',     name: 'Arbitrum',  shortName: 'ARB',   color: '#28A0F0', eurc: false },
+  { id: 'Base_Sepolia',         name: 'Base',      shortName: 'Base',  color: '#0052FF', eurc: true  },
+  { id: 'Optimism_Sepolia',     name: 'Optimism',  shortName: 'OP',    color: '#FF0420', eurc: false },
+  { id: 'Polygon_Amoy_Testnet', name: 'Polygon',   shortName: 'MATIC', color: '#8247E5', eurc: false },
+  { id: 'Avalanche_Fuji',       name: 'Avalanche', shortName: 'AVAX',  color: '#E84142', eurc: true  },
+  { id: 'Monad_Testnet',        name: 'Monad',     shortName: 'MON',   color: '#8B5CF6', eurc: false },
+  { id: 'Aptos_Testnet',        name: 'Aptos',     shortName: 'APT',   color: '#00D4AA', eurc: false },
+  { id: 'Sui_Testnet',          name: 'Sui',       shortName: 'SUI',   color: '#6FBCF0', eurc: false },
 ];
 
 export async function GET(req: NextRequest) {
