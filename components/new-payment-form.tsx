@@ -172,6 +172,12 @@ export default function NewPaymentForm() {
                 </option>
               ))}
           </select>
+          {walletType === 'evm' && currency === 'EURC' && (
+            <div style={{ marginTop: '8px', padding: '10px 12px', background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '9px', fontSize: '12px', color: '#92400e', lineHeight: 1.6 }}>
+              ⚠️ EURC is <strong>not supported</strong> on: Arbitrum, Optimism, Polygon, Monad, Aptos.<br />
+              EURC only works on: <strong>Arc, Ethereum, Base, Avalanche</strong>.
+            </div>
+          )}
         </div>
       </div>
 
