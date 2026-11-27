@@ -224,7 +224,7 @@ export default function PortfolioView() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
         <h2 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>Chain Balances</h2>
         <div style={{ display: 'flex', gap: '8px' }}>
-          {data.walletCount < 9 && (
+          {data.walletCount < data.portfolio.length && (
             <button
               onClick={createAllWallets}
               disabled={creatingWallets}
