@@ -9,6 +9,7 @@ interface WalletInfo {
   address: string
   blockchain: string
   usdcBalance: string
+  eurcBalance?: string
   extraAddresses?: { blockchain: string; address: string }[]
 }
 
@@ -185,7 +186,7 @@ export default function CircleWalletSetup() {
             </div>
             <div>
               <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--ink)' }}>Circle Wallet</div>
-              <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Arc Testnet · Non-custodial</div>
+              <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Multi-chain · Non-custodial</div>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -201,12 +202,17 @@ export default function CircleWalletSetup() {
         {/* Balance */}
         <div style={{ padding: '20px', background: 'var(--canvas)', borderRadius: '14px', border: '1px solid var(--line)', marginBottom: '16px', textAlign: 'center' }}>
           <div style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
-            USDC Balance
+            Total Balance · All Chains
           </div>
           <div style={{ fontSize: '36px', fontWeight: 800, letterSpacing: '-1.5px', color: 'var(--ink)', marginBottom: '4px' }}>
             ${parseFloat(wallet.usdcBalance || '0').toFixed(2)}
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--muted)' }}>USDC on Arc Testnet</div>
+          <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: wallet.eurcBalance && parseFloat(wallet.eurcBalance) > 0 ? '8px' : '0' }}>USDC across all chains</div>
+          {wallet.eurcBalance && parseFloat(wallet.eurcBalance) > 0 && (
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#7c3aed' }}>
+              + €{parseFloat(wallet.eurcBalance).toFixed(2)} EURC
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}

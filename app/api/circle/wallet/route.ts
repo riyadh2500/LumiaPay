@@ -4,7 +4,7 @@ import { circleClient, ARC_BLOCKCHAIN } from '@/lib/circle/client';
 
 /**
  * GET /api/circle/wallet
- * Returns the user's Arc wallet address, USDC balance, and any extra addresses (e.g. Aptos).
+ * Returns the user's Arc wallet address, total USDC+EURC across all chains, and extra addresses (e.g. Aptos).
  */
 export async function GET(req: NextRequest) {
   try {
@@ -27,20 +27,28 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ wallet: null });
     }
 
-    // Get USDC balance for Arc wallet
-    let usdcBalance = '0.00';
-    try {
-      const balRes = await circleClient.getWalletTokenBalance({
-        userToken,
-        walletId: arcWallet.id,
-      });
-      const usdc = balRes.data?.tokenBalances?.find(
-        (b: any) => b.token?.symbol === 'USDC'
-      );
-      if (usdc) usdcBalance = usdc.amount;
-    } catch {
-      // balance fetch failed, return 0
-    }
+    // Fetch balances for ALL wallets and sum up USDC + EURC
+    let totalUsdc = 0;
+    let totalEurc = 0;
+
+    await Promise.all(
+      wallets.map(async (w: any) => {
+        try {
+          const balRes = await circleClient.getWalletTokenBalance({
+            userToken,
+            walletId: w.id,
+          });
+          const bals = balRes.data?.tokenBalances ?? [];
+          bals.forEach((b: any) => {
+            const amount = parseFloat(b.amount ?? '0') || 0;
+            if (b.token?.symbol === 'USDC') totalUsdc += amount;
+            if (b.token?.symbol === 'EURC') totalEurc += amount;
+          });
+        } catch {
+          // ignore per-wallet errors
+        }
+      })
+    );
 
     // Collect unique addresses from non-EVM chains (e.g. Aptos has a different address)
     const evmAddress = arcWallet.address;
@@ -56,7 +64,8 @@ export async function GET(req: NextRequest) {
         id: arcWallet.id,
         address: arcWallet.address,
         blockchain: arcWallet.blockchain,
-        usdcBalance,
+        usdcBalance: totalUsdc.toFixed(2),
+        eurcBalance: totalEurc.toFixed(2),
         extraAddresses,
       },
     });
