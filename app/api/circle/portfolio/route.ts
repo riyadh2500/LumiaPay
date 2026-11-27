@@ -3,20 +3,22 @@ import { createClient } from '@/lib/supabase/server';
 import { circleClient } from '@/lib/circle/client';
 
 /**
- * Circle Wallet supported chains with USDC/EURC info
+ * All Circle Wallet supported chains
  * Source: https://developers.circle.com/wallets/supported-blockchains
- * EURC chains: Ethereum, Avalanche, Base, Arc (testnet), Solana
+ * eurc: true = EURC supported on this chain
  */
-const SUPPORTED_CHAINS = [
-  { id: 'ARC-TESTNET',      name: 'Arc',              shortName: 'Arc',    logo: '⬡', color: '#c8ff70', eurc: true  },
-  { id: 'ETH-SEPOLIA',      name: 'Ethereum',         shortName: 'ETH',    logo: 'Ξ', color: '#627EEA', eurc: true  },
-  { id: 'ARB-SEPOLIA',      name: 'Arbitrum',         shortName: 'ARB',    logo: '◈', color: '#28A0F0', eurc: false },
-  { id: 'BASE-SEPOLIA',     name: 'Base',             shortName: 'Base',   logo: '◎', color: '#0052FF', eurc: true  },
-  { id: 'OP-SEPOLIA',       name: 'Optimism',         shortName: 'OP',     logo: '🔴', color: '#FF0420', eurc: false },
-  { id: 'MATIC-AMOY',       name: 'Polygon',          shortName: 'MATIC',  logo: '⬟', color: '#8247E5', eurc: false },
-  { id: 'AVAX-FUJI',        name: 'Avalanche',        shortName: 'AVAX',   logo: '▲', color: '#E84142', eurc: true  },
-  { id: 'SOL-DEVNET',       name: 'Solana',           shortName: 'SOL',    logo: '◉', color: '#9945FF', eurc: true  },
-  { id: 'UNI-SEPOLIA',      name: 'Unichain',         shortName: 'UNI',    logo: '🦄', color: '#FF007A', eurc: false },
+const ALL_CHAINS = [
+  { id: 'ARC-TESTNET',  name: 'Arc',       shortName: 'Arc',   color: '#c8ff70', eurc: true  },
+  { id: 'ETH-SEPOLIA',  name: 'Ethereum',  shortName: 'ETH',   color: '#627EEA', eurc: true  },
+  { id: 'ARB-SEPOLIA',  name: 'Arbitrum',  shortName: 'ARB',   color: '#28A0F0', eurc: false },
+  { id: 'BASE-SEPOLIA', name: 'Base',      shortName: 'Base',  color: '#0052FF', eurc: true  },
+  { id: 'OP-SEPOLIA',   name: 'Optimism',  shortName: 'OP',    color: '#FF0420', eurc: false },
+  { id: 'MATIC-AMOY',   name: 'Polygon',   shortName: 'MATIC', color: '#8247E5', eurc: false },
+  { id: 'AVAX-FUJI',    name: 'Avalanche', shortName: 'AVAX',  color: '#E84142', eurc: true  },
+  { id: 'SOL-DEVNET',   name: 'Solana',    shortName: 'SOL',   color: '#9945FF', eurc: true  },
+  { id: 'UNI-SEPOLIA',  name: 'Unichain',  shortName: 'UNI',   color: '#FF007A', eurc: false },
+  { id: 'MONAD-TESTNET',name: 'Monad',     shortName: 'MON',   color: '#8B5CF6', eurc: false },
+  { id: 'APTOS-TESTNET',name: 'Aptos',     shortName: 'APT',   color: '#00D4AA', eurc: false },
 ];
 
 export async function GET(req: NextRequest) {
@@ -29,55 +31,58 @@ export async function GET(req: NextRequest) {
     const tokenRes = await circleClient.createUserToken({ userId: user.id });
     const { userToken } = tokenRes.data!;
 
-    // Get all wallets across all chains
+    // Get existing wallets
     const walletsRes = await circleClient.listWallets({ userToken });
-    const wallets = walletsRes.data?.wallets ?? [];
+    const wallets: any[] = walletsRes.data?.wallets ?? [];
 
-    // For each wallet, get token balances
-    const portfolioItems = await Promise.all(
-      wallets.map(async (w: any) => {
-        const chainInfo = SUPPORTED_CHAINS.find(c => c.id === w.blockchain)
-        if (!chainInfo) return null
+    // Build a map: blockchain -> wallet
+    const walletMap: Record<string, any> = {}
+    wallets.forEach(w => { walletMap[w.blockchain] = w })
 
-        let usdcBalance = '0'
-        let eurcBalance = '0'
-
+    // For each wallet that exists, fetch balances
+    const balanceMap: Record<string, { usdc: string; eurc: string }> = {}
+    await Promise.all(
+      wallets.map(async (w) => {
         try {
           const balRes = await circleClient.getWalletTokenBalance({
             userToken,
             walletId: w.id,
           })
-          const balances = balRes.data?.tokenBalances ?? []
-
-          const usdc = balances.find((b: any) => b.token?.symbol === 'USDC')
-          const eurc = balances.find((b: any) => b.token?.symbol === 'EURC')
-
-          if (usdc) usdcBalance = usdc.amount
-          if (eurc && chainInfo.eurc) eurcBalance = eurc.amount
-        } catch {}
-
-        return {
-          chain: chainInfo,
-          walletId: w.id,
-          address: w.address,
-          usdcBalance,
-          eurcBalance: chainInfo.eurc ? eurcBalance : null,
+          const bals = balRes.data?.tokenBalances ?? []
+          const usdc = bals.find((b: any) => b.token?.symbol === 'USDC')
+          const eurc = bals.find((b: any) => b.token?.symbol === 'EURC')
+          balanceMap[w.blockchain] = {
+            usdc: usdc?.amount ?? '0',
+            eurc: eurc?.amount ?? '0',
+          }
+        } catch {
+          balanceMap[w.blockchain] = { usdc: '0', eurc: '0' }
         }
       })
     )
 
-    const filtered = portfolioItems.filter(Boolean)
+    // Build portfolio for ALL chains (show even if no wallet yet)
+    const portfolio = ALL_CHAINS.map(chain => {
+      const wallet = walletMap[chain.id]
+      const bals = balanceMap[chain.id] ?? { usdc: '0', eurc: '0' }
+      return {
+        chain,
+        walletId: wallet?.id ?? null,
+        address: wallet?.address ?? null,
+        usdcBalance: bals.usdc,
+        eurcBalance: chain.eurc ? bals.eurc : null,
+        hasWallet: !!wallet,
+      }
+    })
 
-    // Calculate totals
-    const totalUsdc = filtered.reduce((sum, item) =>
-      sum + parseFloat(item!.usdcBalance || '0'), 0)
-    const totalEurc = filtered.reduce((sum, item) =>
-      sum + parseFloat(item!.eurcBalance || '0'), 0)
+    const totalUsdc = portfolio.reduce((s, i) => s + parseFloat(i.usdcBalance || '0'), 0)
+    const totalEurc = portfolio.reduce((s, i) => s + parseFloat(i.eurcBalance || '0'), 0)
 
     return NextResponse.json({
-      portfolio: filtered,
+      portfolio,
       totalUsdc: totalUsdc.toFixed(2),
       totalEurc: totalEurc.toFixed(2),
+      walletCount: wallets.length,
     })
 
   } catch (err: any) {
