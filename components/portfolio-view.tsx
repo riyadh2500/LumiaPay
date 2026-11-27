@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Loader2, RefreshCw, Wallet, AlertCircle, ExternalLink } from 'lucide-react'
+import ChainDetailModal from './chain-detail-modal'
 
 interface ChainInfo {
   id: string; name: string; shortName: string; color: string; eurc: boolean
@@ -85,6 +86,7 @@ export default function PortfolioView() {
   const [refreshing, setRefreshing] = useState(false)
   const [disconnected, setDisconnected] = useState(false)
   const [creatingWallets, setCreatingWallets] = useState(false)
+  const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null)
 
   useEffect(() => {
     const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true'
@@ -200,6 +202,7 @@ export default function PortfolioView() {
   )
 
   return (
+    <>
     <div style={{ marginTop: '24px' }}>
       {/* ── Summary Cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '28px' }}>
@@ -257,7 +260,11 @@ export default function PortfolioView() {
           const explorer = EXPLORER_MAP[item.chain.id]
 
           return (
-            <div key={item.chain.id} className="card" style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div key={item.chain.id} className="card" onClick={() => setSelectedItem(item)}
+              style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', gap: '14px', cursor: 'pointer', transition: 'box-shadow 0.15s, transform 0.15s' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = '0 4px 20px rgba(0,0,0,0.10)'; (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-1px)' }}
+              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = ''; (e.currentTarget as HTMLDivElement).style.transform = '' }}
+            >
               <ChainLogo chainId={item.chain.id} />
 
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -311,5 +318,14 @@ export default function PortfolioView() {
 
       <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>
+
+    {/* Chain Detail Modal */}
+    {selectedItem && (
+      <ChainDetailModal
+        item={selectedItem}
+        onClose={() => setSelectedItem(null)}
+      />
+    )}
+  </>
   )
 }
