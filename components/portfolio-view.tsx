@@ -17,16 +17,15 @@ interface PortfolioData {
 // Chain logos — real images from /public/chains/
 function ChainLogo({ chainId }: { chainId: string }) {
   const imageMap: Record<string, string> = {
-    'Arc_Testnet':          '/chains/arc.webp',
-    'Ethereum_Sepolia':     '/chains/ethereum.png',
-    'Arbitrum_Sepolia':     '/chains/arbitrum.png',
-    'Base_Sepolia':         '/chains/base.jpeg',
-    'Optimism_Sepolia':     '/chains/optimism.png',
-    'Polygon_Amoy_Testnet': '/chains/polygon.png',
-    'Avalanche_Fuji':       '/chains/avalanche.png',
-    'Aptos_Testnet':        '/chains/aptos.png',
-    'Monad_Testnet':        '/chains/monad.png',
-    'Sui_Testnet':          '/chains/sui.png',
+    'ARC-TESTNET':   '/chains/arc.webp',
+    'ETH-SEPOLIA':   '/chains/ethereum.png',
+    'ARB-SEPOLIA':   '/chains/arbitrum.png',
+    'BASE-SEPOLIA':  '/chains/base.jpeg',
+    'OP-SEPOLIA':    '/chains/optimism.png',
+    'MATIC-AMOY':    '/chains/polygon.png',
+    'AVAX-FUJI':     '/chains/avalanche.png',
+    'APTOS-TESTNET': '/chains/aptos.png',
+    'MONAD-TESTNET': '/chains/monad.png',
   }
 
   const imgSrc = imageMap[chainId]
@@ -54,14 +53,13 @@ function ChainLogo({ chainId }: { chainId: string }) {
 }
 
 const EXPLORER_MAP: Record<string, string> = {
-  'Arc_Testnet':          'https://explorer.testnet.arc.io/address/',
-  'Ethereum_Sepolia':     'https://sepolia.etherscan.io/address/',
-  'Arbitrum_Sepolia':     'https://sepolia.arbiscan.io/address/',
-  'Base_Sepolia':         'https://sepolia.basescan.org/address/',
-  'Optimism_Sepolia':     'https://sepolia-optimism.etherscan.io/address/',
-  'Polygon_Amoy_Testnet': 'https://amoy.polygonscan.com/address/',
-  'Avalanche_Fuji':       'https://testnet.snowtrace.io/address/',
-  'Sui_Testnet':          'https://suiscan.xyz/testnet/account/',
+  'ARC-TESTNET':   'https://explorer.testnet.arc.io/address/',
+  'ETH-SEPOLIA':   'https://sepolia.etherscan.io/address/',
+  'ARB-SEPOLIA':   'https://sepolia.arbiscan.io/address/',
+  'BASE-SEPOLIA':  'https://sepolia.basescan.org/address/',
+  'OP-SEPOLIA':    'https://sepolia-optimism.etherscan.io/address/',
+  'MATIC-AMOY':    'https://amoy.polygonscan.com/address/',
+  'AVAX-FUJI':     'https://testnet.snowtrace.io/address/',
 }
 
 function DisconnectedState() {

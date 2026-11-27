@@ -3,16 +3,15 @@ import { createClient } from '@/lib/supabase/server';
 import { circleClient } from '@/lib/circle/client';
 
 const ALL_CHAINS = [
-  'Arc_Testnet',
-  'Ethereum_Sepolia',
-  'Arbitrum_Sepolia',
-  'Base_Sepolia',
-  'Optimism_Sepolia',
-  'Polygon_Amoy_Testnet',
-  'Avalanche_Fuji',
-  'Aptos_Testnet',
-  'Monad_Testnet',
-  'Sui_Testnet',
+  'ARC-TESTNET',
+  'ETH-SEPOLIA',
+  'ARB-SEPOLIA',
+  'BASE-SEPOLIA',
+  'OP-SEPOLIA',
+  'MATIC-AMOY',
+  'AVAX-FUJI',
+  'APTOS-TESTNET',
+  'MONAD-TESTNET',
 ];
 
 export async function POST(req: NextRequest) {
