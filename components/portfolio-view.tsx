@@ -26,6 +26,7 @@ function ChainLogo({ chainId }: { chainId: string }) {
     'AVAX-FUJI':     '/chains/avalanche.png',
     'APTOS-TESTNET': '/chains/aptos.png',
     'MONAD-TESTNET': '/chains/monad.png',
+    'Sui_Testnet':   '/chains/sui.png',
   }
 
   const imgSrc = imageMap[chainId]

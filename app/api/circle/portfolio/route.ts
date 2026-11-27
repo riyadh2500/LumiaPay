@@ -17,6 +17,7 @@ const ALL_CHAINS = [
   { id: 'AVAX-FUJI',    name: 'Avalanche', shortName: 'AVAX',  color: '#E84142', eurc: true  },
   { id: 'MONAD-TESTNET',name: 'Monad',     shortName: 'MON',   color: '#8B5CF6', eurc: false },
   { id: 'APTOS-TESTNET',name: 'Aptos',     shortName: 'APT',   color: '#00D4AA', eurc: false },
+  { id: 'Sui_Testnet',  name: 'Sui',       shortName: 'SUI',   color: '#6FBCF0', eurc: false },
 ];
 
 export async function GET(req: NextRequest) {

@@ -13,6 +13,7 @@ const ALL_CHAINS = [
   'AVAX-FUJI',
   'APTOS-TESTNET',
   'MONAD-TESTNET',
+  'Sui_Testnet',
 ];
 
 export async function POST(req: NextRequest) {
