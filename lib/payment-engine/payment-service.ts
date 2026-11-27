@@ -310,6 +310,7 @@ async function verifySpecificTransactionFlow(
 async function detectTransactionFlow(
   payment: PaymentIntent
 ): Promise<VerificationResult> {
+  // First try Arc chain (primary chain with Arc Explorer API)
   const detected = await withRetry(() =>
     detectTransaction({
       symbol: payment.currency as TokenSymbol,
@@ -320,25 +321,68 @@ async function detectTransactionFlow(
     })
   );
 
-  if (!detected.found) {
-    // No transaction found
-    const status = isExpired(payment.expires_at) ? 'expired' : 'pending';
-
-    return {
-      success: false,
-      payment_id: payment.id,
-      status,
-      message: detected.reason ?? 'No matching transaction found',
-      details: {
-        expected_amount: payment.amount,
-      },
-    };
+  if (detected.found) {
+    return await verifySpecificTransactionFlow(payment, detected.transaction!.tx_hash);
   }
 
-  const transaction = detected.transaction!;
+  // If not found on Arc, scan all other EVM chains in parallel
+  try {
+    const { scanAllChainsForPayment } = await import('../chains/verifier');
+    const fromTimestamp = Math.floor(new Date(payment.created_at).getTime() / 1000);
 
-  // Verify the detected transaction
-  return await verifySpecificTransactionFlow(payment, transaction.tx_hash);
+    const multiChainResult = await scanAllChainsForPayment(
+      payment.wallet_address,
+      payment.amount,
+      payment.currency as 'USDC' | 'EURC',
+      fromTimestamp,
+    );
+
+    if (multiChainResult.found && multiChainResult.txHash) {
+      console.log(`[Multi-chain] Found payment on ${multiChainResult.chainId}: ${multiChainResult.txHash}`);
+
+      // Mark payment as paid directly (non-Arc chains can't do full RPC verify)
+      const admin = createAdminClient();
+      await admin.from('payments').update({
+        status: 'paid',
+        tx_hash: multiChainResult.txHash,
+        metadata: {
+          verified_chain: multiChainResult.chainId,
+          block_number: multiChainResult.blockNumber,
+          verified_at: new Date().toISOString(),
+        },
+      }).eq('id', payment.id);
+
+      return {
+        success: true,
+        payment_id: payment.id,
+        status: 'paid',
+        tx_hash: multiChainResult.txHash,
+        verified_amount: multiChainResult.amount,
+        message: `Payment verified on ${multiChainResult.chainId}`,
+        details: {
+          expected_amount: payment.amount,
+          received_amount: multiChainResult.amount ?? payment.amount,
+          block_number: String(multiChainResult.blockNumber ?? ''),
+        },
+      };
+    }
+  } catch (err) {
+    console.error('[Multi-chain scan error]', err);
+    // fall through to "not found"
+  }
+
+  // No transaction found on any chain
+  const status = isExpired(payment.expires_at) ? 'expired' : 'pending';
+
+  return {
+    success: false,
+    payment_id: payment.id,
+    status,
+    message: 'No matching transaction found on any chain',
+    details: {
+      expected_amount: payment.amount,
+    },
+  };
 }
 
 // ─── Payment Retrieval ───────────────────────────────────────────────────────
