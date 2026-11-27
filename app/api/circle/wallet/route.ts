@@ -4,7 +4,7 @@ import { circleClient, ARC_BLOCKCHAIN } from '@/lib/circle/client';
 
 /**
  * GET /api/circle/wallet
- * Returns the user's Arc wallet address and USDC balance.
+ * Returns the user's Arc wallet address, USDC balance, and any extra addresses (e.g. Aptos).
  */
 export async function GET(req: NextRequest) {
   try {
@@ -18,17 +18,16 @@ export async function GET(req: NextRequest) {
     const tokenRes = await circleClient.createUserToken({ userId });
     const { userToken } = tokenRes.data!;
 
-    // Get wallets
+    // Get all wallets
     const walletsRes = await circleClient.listWallets({ userToken });
-    const arcWallet = walletsRes.data?.wallets?.find(
-      (w: any) => w.blockchain === ARC_BLOCKCHAIN
-    );
+    const wallets: any[] = walletsRes.data?.wallets ?? [];
 
+    const arcWallet = wallets.find((w: any) => w.blockchain === ARC_BLOCKCHAIN);
     if (!arcWallet) {
       return NextResponse.json({ wallet: null });
     }
 
-    // Get USDC balance
+    // Get USDC balance for Arc wallet
     let usdcBalance = '0.00';
     try {
       const balRes = await circleClient.getWalletTokenBalance({
@@ -43,12 +42,22 @@ export async function GET(req: NextRequest) {
       // balance fetch failed, return 0
     }
 
+    // Collect unique addresses from non-EVM chains (e.g. Aptos has a different address)
+    const evmAddress = arcWallet.address;
+    const extraAddresses: { blockchain: string; address: string }[] = [];
+    wallets.forEach((w: any) => {
+      if (w.address && w.address !== evmAddress) {
+        extraAddresses.push({ blockchain: w.blockchain, address: w.address });
+      }
+    });
+
     return NextResponse.json({
       wallet: {
         id: arcWallet.id,
         address: arcWallet.address,
         blockchain: arcWallet.blockchain,
         usdcBalance,
+        extraAddresses,
       },
     });
 

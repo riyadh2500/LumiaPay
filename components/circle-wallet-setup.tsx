@@ -9,6 +9,7 @@ interface WalletInfo {
   address: string
   blockchain: string
   usdcBalance: string
+  extraAddresses?: { blockchain: string; address: string }[]
 }
 
 type Modal = 'deposit' | 'withdraw' | null
@@ -229,7 +230,7 @@ export default function CircleWalletSetup() {
         {/* Address */}
         <div style={{ padding: '12px 14px', background: 'var(--canvas)', borderRadius: '10px', border: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
           <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: '11px', color: 'var(--muted)', marginBottom: '3px', fontWeight: 700, textTransform: 'uppercase' }}>Wallet Address</div>
+            <div style={{ fontSize: '11px', color: 'var(--muted)', marginBottom: '3px', fontWeight: 700, textTransform: 'uppercase' }}>EVM Address</div>
             <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {wallet.address}
             </div>
@@ -242,6 +243,27 @@ export default function CircleWalletSetup() {
             {copied ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}
           </button>
         </div>
+
+        {/* Extra addresses (e.g. Aptos) */}
+        {wallet.extraAddresses && wallet.extraAddresses.length > 0 && wallet.extraAddresses.map((extra) => (
+          <div key={extra.blockchain} style={{ padding: '12px 14px', background: 'var(--canvas)', borderRadius: '10px', border: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+            <div style={{ overflow: 'hidden' }}>
+              <div style={{ fontSize: '11px', color: 'var(--muted)', marginBottom: '3px', fontWeight: 700, textTransform: 'uppercase' }}>
+                {extra.blockchain.replace('-TESTNET', '').replace('-', ' ')} Address
+              </div>
+              <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {extra.address}
+              </div>
+            </div>
+            <button
+              onClick={() => { navigator.clipboard.writeText(extra.address); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+              className="button secondary"
+              style={{ padding: '8px 12px', fontSize: '12px', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '5px' }}
+            >
+              <Copy size={13} /> Copy
+            </button>
+          </div>
+        ))}
       </div>
 
       {/* ── Deposit Modal ── */}
