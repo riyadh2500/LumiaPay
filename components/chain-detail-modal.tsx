@@ -94,10 +94,6 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
     setSendError('')
     setSending(true)
 
-    const tokenAddress = sendToken === 'USDC'
-      ? USDC_CONTRACTS[item.chain.id]
-      : EURC_CONTRACTS[item.chain.id]
-
     try {
       const res = await fetch('/api/circle/withdraw', {
         method: 'POST',
@@ -106,7 +102,7 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
           walletId: item.walletId,
           destinationAddress: toAddress.trim(),
           amount: sendAmount,
-          tokenAddress,
+          symbol: sendToken,
           blockchain,
         }),
       })

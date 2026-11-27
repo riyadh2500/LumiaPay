@@ -4,7 +4,7 @@ import { circleClient } from '@/lib/circle/client';
 
 /**
  * POST /api/circle/withdraw
- * Body: { walletId, destinationAddress, amount, tokenAddress, blockchain }
+ * Body: { walletId, destinationAddress, amount, symbol, blockchain }
  * Returns { challengeId, userToken, encryptionKey }
  */
 export async function POST(req: NextRequest) {
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { walletId, destinationAddress, amount, tokenAddress, blockchain } = await req.json();
+    const { walletId, destinationAddress, amount, symbol, blockchain } = await req.json();
 
     if (!walletId || !destinationAddress || !amount) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -35,17 +35,35 @@ export async function POST(req: NextRequest) {
     const tokenRes = await circleClient.createUserToken({ userId: user.id });
     const { userToken, encryptionKey } = tokenRes.data!;
 
-    // Use provided blockchain/tokenAddress or fallback to Arc defaults
-    const targetBlockchain = blockchain || 'ARC-TESTNET';
-    const targetTokenAddress = tokenAddress ||
-      process.env.ARC_USDC_CONTRACT || '0x3600000000000000000000000000000000000000';
+    // Get wallet token balances to find the Circle token ID
+    const balRes = await circleClient.getWalletTokenBalance({ userToken, walletId });
+    const bals = balRes.data?.tokenBalances ?? [];
+
+    const tokenSymbol = (symbol || 'USDC').toUpperCase();
+
+    // Find the non-native token (ERC20) matching the symbol
+    let tokenBal = bals.find((b: any) =>
+      b.token?.symbol === tokenSymbol && !b.token?.isNative
+    );
+    // Fallback: any token with matching symbol
+    if (!tokenBal) {
+      tokenBal = bals.find((b: any) => b.token?.symbol === tokenSymbol);
+    }
+
+    if (!tokenBal?.token?.id) {
+      return NextResponse.json(
+        { error: `No ${tokenSymbol} balance found in this wallet` },
+        { status: 400 }
+      );
+    }
+
+    const tokenId = tokenBal.token.id;
 
     const transferRes = await circleClient.createTransaction({
       userToken,
       walletId,
       destinationAddress,
-      blockchain: targetBlockchain as any,
-      tokenAddress: targetTokenAddress,
+      tokenId,
       amounts: [numAmount.toString()],
       fee: { type: 'level', config: { feeLevel: 'MEDIUM' } } as any,
     });
@@ -60,7 +78,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('[Circle] withdraw error:', err?.response?.data || err);
     return NextResponse.json(
-      { error: err?.response?.data?.message || 'Withdraw failed' },
+      { error: err?.response?.data?.message || err?.message || 'Withdraw failed' },
       { status: 500 }
     );
   }
