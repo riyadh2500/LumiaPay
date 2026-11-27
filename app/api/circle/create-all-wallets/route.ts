@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { circleClient } from '@/lib/circle/client';
-import { loadCircleSDK } from '@/lib/circle/sdk';
 
 const ALL_CHAINS = [
   'ARC-TESTNET',
@@ -22,7 +21,6 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Get user token
     const tokenRes = await circleClient.createUserToken({ userId: user.id });
     const { userToken, encryptionKey } = tokenRes.data!;
 
@@ -35,57 +33,31 @@ export async function POST(req: NextRequest) {
     const missingChains = ALL_CHAINS.filter(c => !existingChains.has(c));
 
     if (missingChains.length === 0) {
-      return NextResponse.json({ 
+      return NextResponse.json({
         message: 'All wallets already exist',
         existing: existingChains.size,
         total: ALL_CHAINS.length,
+        challengeId: null,
       });
     }
 
-    // Create wallets for missing chains
-    const results = await Promise.allSettled(
-      missingChains.map(async (blockchain) => {
-        try {
-          const createRes = await circleClient.createWallet({
-            userToken,
-            blockchains: [blockchain as any],
-            accountType: 'EOA',
-          });
+    // Create all missing wallets in ONE call → one challengeId → user enters PIN once
+    const createRes = await circleClient.createWallet({
+      userToken,
+      blockchains: missingChains as any,
+      accountType: 'EOA',
+    });
 
-          const challengeId = createRes.data?.challengeId;
-          if (!challengeId) throw new Error('No challengeId returned');
-
-          return {
-            blockchain,
-            challengeId,
-            status: 'created',
-          };
-        } catch (err: any) {
-          return {
-            blockchain,
-            status: 'error',
-            error: err.message,
-          };
-        }
-      })
-    );
-
-    const successful = results.filter(r => r.status === 'fulfilled').map(r => (r as any).value);
-    const failed = results.filter(r => r.status === 'rejected').map(r => (r as any).reason);
-
-    // Collect all challengeIds
-    const challengeIds = successful
-      .filter(r => r.status === 'created')
-      .map(r => r.challengeId);
+    const challengeId = createRes.data?.challengeId;
+    if (!challengeId) {
+      return NextResponse.json({ error: 'No challengeId returned from Circle' }, { status: 500 });
+    }
 
     return NextResponse.json({
       userToken,
       encryptionKey,
-      challengeIds,
-      created: successful.length,
-      failed: failed.length,
+      challengeId,
       missingChains,
-      results: successful,
     });
 
   } catch (err: any) {

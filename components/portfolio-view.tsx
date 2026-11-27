@@ -131,24 +131,26 @@ export default function PortfolioView() {
         return
       }
 
-      // If there are challengeIds, execute them with Circle SDK
-      if (json.challengeIds && json.challengeIds.length > 0) {
-        const { loadCircleSDK } = await import('@/lib/circle/sdk')
-        const W3SSdk = await loadCircleSDK()
-        const sdk = new W3SSdk({ appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! } })
-        await sdk.getDeviceId()
-        sdk.setAuthentication({ userToken: json.userToken, encryptionKey: json.encryptionKey })
-
-        // Execute all challenges sequentially
-        for (const challengeId of json.challengeIds) {
-          await new Promise<void>((resolve, reject) => {
-            sdk.execute(challengeId, (err: any) => {
-              if (err) reject(err)
-              else resolve()
-            })
-          })
-        }
+      // All wallets already exist
+      if (!json.challengeId) {
+        await fetchPortfolio()
+        setCreatingWallets(false)
+        return
       }
+
+      // ONE challengeId — user enters PIN once for all missing wallets
+      const { loadCircleSDK } = await import('@/lib/circle/sdk')
+      const W3SSdk = await loadCircleSDK()
+      const sdk = new W3SSdk({ appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! } })
+      await sdk.getDeviceId()
+      sdk.setAuthentication({ userToken: json.userToken, encryptionKey: json.encryptionKey })
+
+      await new Promise<void>((resolve, reject) => {
+        sdk.execute(json.challengeId, (err: any) => {
+          if (err) reject(err)
+          else resolve()
+        })
+      })
 
       // Refresh portfolio after creation
       await fetchPortfolio()
