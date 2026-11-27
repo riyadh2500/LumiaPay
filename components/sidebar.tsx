@@ -64,10 +64,10 @@ export default function Sidebar() {
           New payment
         </Link>
 
-        {/* 3 — Payments */}
+        {/* 3 — Portfolio */}
         <Link href="/payments" className={`nav-link${paymentsActive ? ' active' : ''}`}>
-          <CreditCard size={16} />
-          Payments
+          <TrendingUp size={16} />
+          Portfolio
         </Link>
 
         {/* 4 — Settings */}
