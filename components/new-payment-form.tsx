@@ -92,7 +92,7 @@ export default function NewPaymentForm() {
           </button>
           <button
             type="button"
-            onClick={() => setWalletType('aptos')}
+            onClick={() => { setWalletType('aptos'); if (currency === 'EURC') setCurrency('USDC') }}
             style={{
               flex: 1,
               padding: '10px 16px',
@@ -164,11 +164,13 @@ export default function NewPaymentForm() {
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            {TOKEN_LIST.map((t) => (
-              <option key={t.symbol} value={t.symbol}>
-                {t.symbol} — {t.name}
-              </option>
-            ))}
+            {TOKEN_LIST
+              .filter(t => walletType === 'aptos' ? t.symbol === 'USDC' : true)
+              .map((t) => (
+                <option key={t.symbol} value={t.symbol}>
+                  {t.symbol} — {t.name}
+                </option>
+              ))}
           </select>
         </div>
       </div>
