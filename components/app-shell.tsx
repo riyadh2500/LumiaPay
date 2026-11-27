@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Sidebar from './sidebar';
 import ThemeToggle from './theme-toggle';
+import WalletWidget from './wallet-widget';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -24,6 +25,7 @@ export default function AppShell({ children, email }: AppShellProps) {
 
         <div className="profile">
           <ThemeToggle />
+          <WalletWidget />
           <span style={{ color: 'var(--muted)', fontWeight: 500, fontSize: 13 }}>
             {email}
           </span>
