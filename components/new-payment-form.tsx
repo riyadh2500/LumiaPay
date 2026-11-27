@@ -1,17 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { TOKEN_LIST } from '@/lib/tokens';
 import { Plus } from 'lucide-react';
+
+type WalletType = 'evm' | 'aptos';
 
 export default function NewPaymentForm() {
   const router = useRouter();
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState('USDC');
+  const [walletType, setWalletType] = useState<WalletType>('evm');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [aptosAddress, setAptosAddress] = useState('');
+  const [evmAddress, setEvmAddress] = useState('');
+
+  // Load wallet addresses on mount
+  useEffect(() => {
+    fetch('/api/circle/wallet')
+      .then(r => r.json())
+      .then(data => {
+        if (data.wallet?.address) setEvmAddress(data.wallet.address);
+        const aptos = data.wallet?.extraAddresses?.find(
+          (e: { blockchain: string; address: string }) => e.blockchain === 'APTOS-TESTNET'
+        );
+        if (aptos) setAptosAddress(aptos.address);
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,7 +41,7 @@ export default function NewPaymentForm() {
       const res = await fetch('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, amount, currency }),
+        body: JSON.stringify({ label, amount, currency, wallet_type: walletType }),
       });
 
       const data = await res.json();
@@ -33,7 +52,6 @@ export default function NewPaymentForm() {
         return;
       }
 
-      // Navigate to the payment detail / checkout preview page.
       router.push(`/pay/${data.id}`);
     } catch {
       setError('Network error. Please try again.');
@@ -41,9 +59,74 @@ export default function NewPaymentForm() {
     }
   }
 
+  const activeAddress = walletType === 'aptos' ? aptosAddress : evmAddress;
+
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
       {error && <div className="alert">{error}</div>}
+
+      {/* Wallet Type Toggle */}
+      <div className="field">
+        <label>Receive payment to</label>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+          <button
+            type="button"
+            onClick={() => setWalletType('evm')}
+            style={{
+              flex: 1,
+              padding: '10px 16px',
+              borderRadius: '10px',
+              border: `2px solid ${walletType === 'evm' ? '#c8ff70' : 'var(--line)'}`,
+              background: walletType === 'evm' ? '#f0fff0' : 'var(--canvas)',
+              color: walletType === 'evm' ? '#1d5c3a' : 'var(--muted)',
+              fontWeight: 700,
+              fontSize: '13px',
+              cursor: 'pointer',
+              transition: 'all 0.15s',
+            }}
+          >
+            ⬡ EVM Wallet
+            <div style={{ fontSize: '11px', fontWeight: 500, marginTop: '2px', opacity: 0.7 }}>
+              Ethereum, Arbitrum, Base…
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setWalletType('aptos')}
+            style={{
+              flex: 1,
+              padding: '10px 16px',
+              borderRadius: '10px',
+              border: `2px solid ${walletType === 'aptos' ? '#00D4AA' : 'var(--line)'}`,
+              background: walletType === 'aptos' ? '#f0fffc' : 'var(--canvas)',
+              color: walletType === 'aptos' ? '#00796b' : 'var(--muted)',
+              fontWeight: 700,
+              fontSize: '13px',
+              cursor: 'pointer',
+              transition: 'all 0.15s',
+            }}
+          >
+            ◈ Aptos Wallet
+            <div style={{ fontSize: '11px', fontWeight: 500, marginTop: '2px', opacity: 0.7 }}>
+              Aptos chain only
+            </div>
+          </button>
+        </div>
+
+        {/* Show selected wallet address */}
+        {activeAddress ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 12px', background: 'var(--canvas)', borderRadius: '9px', border: '1.5px solid var(--line)' }}>
+            <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: walletType === 'aptos' ? '#00D4AA' : '#16a34a', flexShrink: 0 }} />
+            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {activeAddress}
+            </span>
+          </div>
+        ) : (
+          <div style={{ padding: '9px 12px', background: '#ffe7e8', borderRadius: '9px', fontSize: '12px', color: 'var(--danger)' }}>
+            {walletType === 'aptos' ? 'No Aptos wallet found. Create from Portfolio page.' : 'No EVM wallet connected. Connect from top bar.'}
+          </div>
+        )}
+      </div>
 
       <div className="field-grid">
         <div className="field" style={{ gridColumn: '1 / -1' }}>
@@ -98,17 +181,10 @@ export default function NewPaymentForm() {
       <button
         type="submit"
         className="button lime"
-        disabled={loading}
+        disabled={loading || !activeAddress}
         style={{ minWidth: 180 }}
       >
-        {loading ? (
-          'Creating…'
-        ) : (
-          <>
-            <Plus size={15} />
-            Create payment link
-          </>
-        )}
+        {loading ? 'Creating…' : <><Plus size={15} /> Create payment link</>}
       </button>
     </form>
   );
