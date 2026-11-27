@@ -40,17 +40,15 @@ export async function POST(req: NextRequest) {
     const targetTokenAddress = tokenAddress ||
       process.env.ARC_USDC_CONTRACT || '0x3600000000000000000000000000000000000000';
 
-    const transferRes = await (circleClient as any).createUserTransactionTransferChallenge(
+    const transferRes = await circleClient.createTransaction({
       userToken,
-      {
-        walletId,
-        destinationAddress,
-        blockchain: targetBlockchain,
-        tokenAddress: targetTokenAddress,
-        amounts: [numAmount.toString()],
-        feeLevel: 'MEDIUM',
-      }
-    );
+      walletId,
+      destinationAddress,
+      blockchain: targetBlockchain as any,
+      tokenAddress: targetTokenAddress,
+      amounts: [numAmount.toString()],
+      fee: { type: 'level', config: { feeLevel: 'MEDIUM' } } as any,
+    });
 
     const challengeId = transferRes.data?.challengeId;
     if (!challengeId) {
