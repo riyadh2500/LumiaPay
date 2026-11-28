@@ -17,6 +17,7 @@ interface PortfolioItem {
   address: string | null
   usdcBalance: string
   eurcBalance: string | null
+  nativeBalance: string
   hasWallet: boolean
 }
 
@@ -34,7 +35,18 @@ const CHAIN_BLOCKCHAIN_MAP: Record<string, string> = {
   'MATIC-AMOY':   'MATIC-AMOY',
   'AVAX-FUJI':    'AVAX-FUJI',
   'MONAD-TESTNET':'MONAD-TESTNET',
-  'APTOS-TESTNET':'APTOS-TESTNET',
+}
+
+// Native token info per chain
+const NATIVE_TOKEN_INFO: Record<string, { symbol: string; name: string; decimals: number }> = {
+  'ARC-TESTNET':  { symbol: 'ARC', name: 'Arc', decimals: 18 },
+  'ETH-SEPOLIA':  { symbol: 'ETH', name: 'Ethereum', decimals: 18 },
+  'ARB-SEPOLIA':  { symbol: 'ETH', name: 'Ethereum', decimals: 18 },
+  'BASE-SEPOLIA': { symbol: 'ETH', name: 'Ethereum', decimals: 18 },
+  'OP-SEPOLIA':   { symbol: 'ETH', name: 'Ethereum', decimals: 18 },
+  'MATIC-AMOY':   { symbol: 'MATIC', name: 'Polygon', decimals: 18 },
+  'AVAX-FUJI':    { symbol: 'AVAX', name: 'Avalanche', decimals: 18 },
+  'MONAD-TESTNET':{ symbol: 'MON', name: 'Monad', decimals: 18 },
 }
 
 // USDC contract addresses per chain
@@ -68,7 +80,7 @@ const EXPLORER_MAP: Record<string, string> = {
 }
 
 export default function ChainDetailModal({ item, onClose }: ChainDetailModalProps) {
-  const [sendToken, setSendToken] = useState<'USDC' | 'EURC'>('USDC')
+  const [sendToken, setSendToken] = useState<'USDC' | 'EURC' | 'NATIVE'>('USDC')
   const [toAddress, setToAddress] = useState('')
   const [sendAmount, setSendAmount] = useState('')
   const [sending, setSending] = useState(false)
@@ -78,8 +90,10 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
 
   const usdcAmt = parseFloat(item.usdcBalance || '0')
   const eurcAmt = parseFloat(item.eurcBalance || '0')
+  const nativeAmt = parseFloat(item.nativeBalance || '0')
   const explorer = EXPLORER_MAP[item.chain.id]
   const blockchain = CHAIN_BLOCKCHAIN_MAP[item.chain.id]
+  const nativeInfo = NATIVE_TOKEN_INFO[item.chain.id]
 
   function copyAddress() {
     if (!item.address) return
@@ -92,6 +106,28 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
     e.preventDefault()
     if (!item.walletId || !item.address) return
     setSendError('')
+    
+    // Validate amount
+    const amount = parseFloat(sendAmount);
+    const maxBalance = sendToken === 'NATIVE' 
+      ? nativeAmt 
+      : parseFloat(sendToken === 'USDC' ? item.usdcBalance : (item.eurcBalance || '0'));
+    
+    if (amount > maxBalance) {
+      setSendError(`Amount exceeds balance. Max: ${maxBalance.toFixed(sendToken === 'NATIVE' ? 4 : 2)} ${sendToken === 'NATIVE' ? nativeInfo?.symbol : sendToken}`);
+      return;
+    }
+    
+    if (amount <= 0) {
+      setSendError('Amount must be greater than 0');
+      return;
+    }
+    
+    if (amount >= maxBalance - 0.1) {
+      setSendError(`Cannot send entire balance. Please leave a small amount for gas fees.`);
+      return;
+    }
+    
     setSending(true)
 
     try {
@@ -102,24 +138,88 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
           walletId: item.walletId,
           destinationAddress: toAddress.trim(),
           amount: sendAmount,
-          symbol: sendToken,
+          symbol: sendToken === 'NATIVE' ? nativeInfo?.symbol : sendToken,
           blockchain,
+          isNative: sendToken === 'NATIVE',
         }),
       })
+      
       const data = await res.json()
-      if (!res.ok) { setSendError(data.error || 'Send failed'); setSending(false); return }
+      
+      if (!res.ok) {
+        console.error('[Send] API error:', { status: res.status, data });
+        const errorMsg = data.error || data.message || `HTTP ${res.status}: Request failed`;
+        setSendError(errorMsg);
+        setSending(false);
+        return;
+      }
+
+      if (!data.challengeId || !data.userToken || !data.encryptionKey) {
+        console.error('[Send] Invalid response:', data);
+        setSendError('Invalid response from server');
+        setSending(false);
+        return;
+      }
+
+      console.log('[Send] Challenge created:', data.challengeId);
 
       // Execute Circle SDK challenge
+      const circleAppId = process.env.NEXT_PUBLIC_CIRCLE_APP_ID;
+      if (!circleAppId) {
+        throw new Error('Circle App ID not configured');
+      }
+
+      console.log('[Send] Loading Circle SDK...');
       const { loadCircleSDK } = await import('@/lib/circle/sdk')
       const W3SSdk = await loadCircleSDK()
-      const sdk = new W3SSdk({ appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! } })
+      
+      console.log('[Send] Initializing SDK with App ID:', circleAppId.slice(0, 8) + '...');
+      const sdk = new W3SSdk({ appSettings: { appId: circleAppId } })
+      
+      console.log('[Send] Getting device ID...');
       await sdk.getDeviceId()
+      
+      console.log('[Send] Setting authentication...');
       sdk.setAuthentication({ userToken: data.userToken, encryptionKey: data.encryptionKey })
+
+      console.log('[Send] Executing challenge:', data.challengeId);
 
       await new Promise<void>((resolve, reject) => {
         sdk.execute(data.challengeId, (err: any) => {
-          if (err) reject(err)
-          else resolve()
+          if (err) {
+            console.error('[Send] SDK execute error:', {
+              error: err,
+              message: err?.message,
+              code: err?.code,
+              type: typeof err,
+              keys: Object.keys(err || {}),
+            });
+            
+            // Parse the actual error
+            const errorStr = JSON.stringify(err);
+            const errorCode = err?.code;
+            console.error('[Send] SDK error stringified:', errorStr);
+            
+            // Handle specific Circle error codes
+            if (errorCode === 155258) {
+              // Paymaster insufficient balance - Circle's own calculation
+              reject(new Error(`Circle Paymaster cannot process this amount. Try sending less than ${(parseFloat(sendAmount) * 0.8).toFixed(2)} ${sendToken} to leave more buffer for gas.`));
+            } else if (errorCode === 155701) {
+              // User cancelled
+              reject(new Error('Transaction cancelled'));
+            } else if (errorStr.includes('insufficient') || err?.message?.includes('insufficient')) {
+              reject(new Error(`Insufficient balance for Circle Paymaster. Try a smaller amount (max ${(parseFloat(item.usdcBalance) * 0.5).toFixed(2)} ${sendToken} recommended).`));
+            } else if (errorStr.includes('cancel') || err?.message?.includes('cancel')) {
+              reject(new Error('Transaction cancelled by user'));
+            } else if (errorStr.includes('timeout') || err?.message?.includes('timeout')) {
+              reject(new Error('PIN entry timeout. Please try again.'));
+            } else {
+              reject(new Error(err?.message || errorStr || 'Transaction signing failed'));
+            }
+          } else {
+            console.log('[Send] Transaction signed successfully');
+            resolve();
+          }
         })
       })
 
@@ -128,6 +228,7 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
       setSendAmount('')
       setTimeout(() => { setSendSuccess(false) }, 3000)
     } catch (err: any) {
+      console.error('[Send] Exception:', err);
       setSendError(err?.message || 'Send failed')
     } finally {
       setSending(false)
@@ -143,13 +244,28 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: '460px', padding: '0', overflow: 'hidden', position: 'relative' }}>
+      <div className="card" style={{ width: '100%', maxWidth: '460px', padding: '0', overflow: 'hidden', position: 'relative', background: '#ffffff' }}>
 
         {/* Header */}
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--line)', background: 'var(--canvas)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--line)', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: item.chain.color + '22', display: 'grid', placeItems: 'center', fontSize: '18px', fontWeight: 800, color: item.chain.color }}>
-              {item.chain.shortName.slice(0, 1)}
+            <div style={{ width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0, background: '#f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.10)' }}>
+              {(() => {
+                const logoMap: Record<string, string> = {
+                  'ARC-TESTNET':   '/chains/arc.webp',
+                  'ETH-SEPOLIA':   '/chains/ethereum.png',
+                  'ARB-SEPOLIA':   '/chains/arbitrum.png',
+                  'BASE-SEPOLIA':  '/chains/base.jpeg',
+                  'OP-SEPOLIA':    '/chains/optimism.png',
+                  'MATIC-AMOY':    '/chains/polygon.png',
+                  'AVAX-FUJI':     '/chains/avalanche.png',
+                  'MONAD-TESTNET': '/chains/monad.png',
+                }
+                const src = logoMap[item.chain.id]
+                return src
+                  ? <img src={src} alt={item.chain.name} style={{ width: '44px', height: '44px', objectFit: 'cover' }} />
+                  : <div style={{ width: '44px', height: '44px', display: 'grid', placeItems: 'center', fontSize: '16px', fontWeight: 800, color: item.chain.color }}>{item.chain.shortName.slice(0, 1)}</div>
+              })()}
             </div>
             <div>
               <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--ink)' }}>{item.chain.name}</div>
@@ -161,10 +277,10 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
           </button>
         </div>
 
-        <div style={{ padding: '20px 24px', maxHeight: '70vh', overflowY: 'auto' }}>
+        <div style={{ padding: '20px 24px', maxHeight: '70vh', overflowY: 'auto', background: '#ffffff' }}>
 
           {/* Balances */}
-          <div style={{ display: 'grid', gridTemplateColumns: item.chain.eurc ? '1fr 1fr' : '1fr', gap: '10px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: item.chain.eurc ? '1fr 1fr 1fr' : '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
             <div style={{ padding: '16px', background: '#dff0ff', borderRadius: '12px', textAlign: 'center' }}>
               <div style={{ fontSize: '11px', fontWeight: 700, color: '#1d71e8', textTransform: 'uppercase', marginBottom: '6px' }}>USDC</div>
               <div style={{ fontSize: '24px', fontWeight: 800, color: '#1d3a5c', letterSpacing: '-0.5px' }}>${usdcAmt.toFixed(2)}</div>
@@ -175,24 +291,31 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
                 <div style={{ fontSize: '24px', fontWeight: 800, color: '#4c1d95', letterSpacing: '-0.5px' }}>€{eurcAmt.toFixed(2)}</div>
               </div>
             )}
+            {/* Show native token only for non-Arc chains */}
+            {item.chain.id !== 'ARC-TESTNET' && (
+              <div style={{ padding: '16px', background: '#fff4e6', borderRadius: '12px', textAlign: 'center' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#f59e0b', textTransform: 'uppercase', marginBottom: '6px' }}>{nativeInfo?.symbol || 'Native'}</div>
+                <div style={{ fontSize: '24px', fontWeight: 800, color: '#92400e', letterSpacing: '-0.5px' }}>{nativeAmt.toFixed(4)}</div>
+              </div>
+            )}
           </div>
 
           {/* Wallet Address */}
           {item.address && (
-            <div style={{ padding: '12px 14px', background: 'var(--canvas)', borderRadius: '10px', border: '1px solid var(--line)', marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <div style={{ padding: '12px 14px', background: '#f8fafc', borderRadius: '10px', border: '1px solid var(--line)', marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <div>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '3px' }}>Wallet Address</div>
-                <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '3px' }}>Wallet Address</div>
+                <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: '#0f172a', fontWeight: 600 }}>
                   {item.address.slice(0, 10)}...{item.address.slice(-8)}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '6px' }}>
-                <button onClick={copyAddress} style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '7px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
+                <button onClick={copyAddress} style={{ background: '#ffffff', border: '1px solid var(--line)', borderRadius: '7px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#64748b', fontWeight: 700 }}>
                   {copied ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
                 </button>
                 {explorer && (
                   <a href={`${explorer}${item.address}`} target="_blank" rel="noopener noreferrer"
-                    style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '7px', padding: '5px 8px', display: 'flex', alignItems: 'center', fontSize: '11px', color: 'var(--muted)' }}>
+                    style={{ background: '#ffffff', border: '1px solid var(--line)', borderRadius: '7px', padding: '5px 8px', display: 'flex', alignItems: 'center', fontSize: '11px', color: '#64748b' }}>
                     <ExternalLink size={11} />
                   </a>
                 )}
@@ -218,16 +341,25 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
               ) : (
                 <form onSubmit={handleSend}>
                   {/* Token selector */}
-                  {item.chain.eurc && (
-                    <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-                      {(['USDC', 'EURC'] as const).map(t => (
-                        <button key={t} type="button" onClick={() => setSendToken(t)}
-                          style={{ flex: 1, padding: '8px', borderRadius: '8px', border: `2px solid ${sendToken === t ? 'var(--accent)' : 'var(--line)'}`, background: sendToken === t ? 'var(--mint)' : 'var(--canvas)', color: sendToken === t ? '#1d5c3a' : 'var(--muted)', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+                    <button type="button" onClick={() => setSendToken('USDC')}
+                      style={{ flex: 1, padding: '8px', borderRadius: '8px', border: `2px solid ${sendToken === 'USDC' ? '#a3e635' : 'var(--line)'}`, background: sendToken === 'USDC' ? '#dcfce7' : '#f8fafc', color: sendToken === 'USDC' ? '#1d5c3a' : 'var(--ink)', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>
+                      USDC
+                    </button>
+                    {item.chain.eurc && (
+                      <button type="button" onClick={() => setSendToken('EURC')}
+                        style={{ flex: 1, padding: '8px', borderRadius: '8px', border: `2px solid ${sendToken === 'EURC' ? '#a3e635' : 'var(--line)'}`, background: sendToken === 'EURC' ? '#dcfce7' : '#f8fafc', color: sendToken === 'EURC' ? '#1d5c3a' : 'var(--ink)', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>
+                        EURC
+                      </button>
+                    )}
+                    {/* Show native token button only for non-Arc chains */}
+                    {item.chain.id !== 'ARC-TESTNET' && (
+                      <button type="button" onClick={() => setSendToken('NATIVE')}
+                        style={{ flex: 1, padding: '8px', borderRadius: '8px', border: `2px solid ${sendToken === 'NATIVE' ? '#a3e635' : 'var(--line)'}`, background: sendToken === 'NATIVE' ? '#dcfce7' : '#f8fafc', color: sendToken === 'NATIVE' ? '#1d5c3a' : 'var(--ink)', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}>
+                        {nativeInfo?.symbol || 'Native'}
+                      </button>
+                    )}
+                  </div>
 
                   {/* Destination */}
                   <div style={{ marginBottom: '10px' }}>
@@ -238,7 +370,7 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
                       onChange={e => setToAddress(e.target.value)}
                       placeholder="0x... or wallet address"
                       required
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '9px', border: '1.5px solid var(--line)', background: 'var(--canvas)', color: 'var(--ink)', fontSize: '13px', fontFamily: 'DM Mono, monospace', boxSizing: 'border-box', outline: 'none' }}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '9px', border: '1.5px solid var(--line)', background: '#ffffff', color: '#0f172a', fontSize: '13px', fontFamily: 'DM Mono, monospace', boxSizing: 'border-box', outline: 'none' }}
                     />
                   </div>
 
@@ -253,15 +385,24 @@ export default function ChainDetailModal({ item, onClose }: ChainDetailModalProp
                         placeholder="0.00"
                         min="0.01" step="0.01"
                         required
-                        style={{ width: '100%', padding: '10px 60px 10px 12px', borderRadius: '9px', border: '1.5px solid var(--line)', background: 'var(--canvas)', color: 'var(--ink)', fontSize: '14px', fontWeight: 700, boxSizing: 'border-box', outline: 'none' }}
+                        style={{ width: '100%', padding: '10px 60px 10px 12px', borderRadius: '9px', border: '1.5px solid var(--line)', background: '#ffffff', color: '#0f172a', fontSize: '14px', fontWeight: 700, boxSizing: 'border-box', outline: 'none' }}
                       />
-                      <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>{sendToken}</span>
+                      <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', fontSize: '12px', fontWeight: 700, color: '#64748b' }}>{sendToken}</span>
                     </div>
-                    <button type="button"
-                      onClick={() => setSendAmount(sendToken === 'USDC' ? item.usdcBalance : (item.eurcBalance || '0'))}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: '11px', fontWeight: 700, marginTop: '4px', padding: 0 }}>
-                      Max: {sendToken === 'USDC' ? `$${usdcAmt.toFixed(2)}` : `€${eurcAmt.toFixed(2)}`}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px' }}>
+                      <button type="button"
+                        onClick={() => {
+                          const maxBal = sendToken === 'NATIVE' 
+                            ? nativeAmt 
+                            : parseFloat(sendToken === 'USDC' ? item.usdcBalance : (item.eurcBalance || '0'));
+                          setSendAmount(maxBal.toFixed(sendToken === 'NATIVE' ? 6 : 2));
+                        }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: '11px', fontWeight: 700, padding: 0 }}>
+                        Max: {sendToken === 'NATIVE' 
+                          ? `${nativeAmt.toFixed(4)} ${nativeInfo?.symbol}` 
+                          : sendToken === 'USDC' ? `$${usdcAmt.toFixed(2)}` : `€${eurcAmt.toFixed(2)}`}
+                      </button>
+                    </div>
                   </div>
 
                   {sendError && (

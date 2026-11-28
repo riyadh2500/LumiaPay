@@ -43,7 +43,7 @@ const CreatePaymentSchema = z.object({
   label: z.string().min(1).max(200),
   amount: z.string().regex(/^\d+(\.\d+)?$/, 'Amount must be a positive number'),
   currency: z.enum(VALID_SYMBOLS as [string, ...string[]]),
-  wallet_type: z.enum(['evm', 'aptos']).optional().default('evm'),
+  wallet_type: z.enum(['evm']).optional().default('evm'),
 });
 
 export async function POST(request: NextRequest) {
@@ -78,19 +78,8 @@ export async function POST(request: NextRequest) {
       return err('Merchant profile not found. Please complete settings first.', 400);
     }
 
-    // If Aptos wallet type, fetch Aptos address from Circle
-    let walletAddress = merchant.wallet_address;
-    if (parsed.data.wallet_type === 'aptos') {
-      try {
-        const tokenRes = await import('@/lib/circle/client').then(m => m.circleClient.createUserToken({ userId: user.id }));
-        const { userToken } = tokenRes.data!;
-        const walletsRes = await import('@/lib/circle/client').then(m => m.circleClient.listWallets({ userToken }));
-        const aptosWallet = walletsRes.data?.wallets?.find((w: any) => w.blockchain === 'Aptos_Testnet');
-        if (aptosWallet?.address) walletAddress = aptosWallet.address;
-      } catch {
-        return err('Could not fetch Aptos wallet address.', 400);
-      }
-    }
+    // Use merchant's EVM wallet address
+    const walletAddress = merchant.wallet_address;
 
     const result = await createPaymentIntent({
       user_id: user.id,
@@ -99,6 +88,7 @@ export async function POST(request: NextRequest) {
       currency: parsed.data.currency as 'USDC' | 'EURC',
       wallet_address: walletAddress,
       ttl_seconds: 15 * 60,
+      metadata: { wallet_type: parsed.data.wallet_type },
     });
 
     return addRateLimitHeaders(ok(result.payment, 201), rl);

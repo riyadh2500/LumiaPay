@@ -113,8 +113,9 @@ export async function checkAndExpirePayment(paymentId: string): Promise<PaymentS
     throw new ValidationError('Payment not found', { payment_id: paymentId });
   }
 
-  // Only expire if currently pending
-  if (payment.status !== 'pending') {
+  // Only expire if currently in an active state
+  const expirableStatuses: PaymentStatus[] = ['pending', 'detecting', 'verifying'];
+  if (!expirableStatuses.includes(payment.status as PaymentStatus)) {
     return payment.status as PaymentStatus;
   }
 
@@ -143,7 +144,7 @@ export async function expirePendingPayments(): Promise<number> {
   const { data: expiredPayments, error } = await admin
     .from('payments')
     .update({ status: 'expired' })
-    .eq('status', 'pending')
+    .in('status', ['pending', 'detecting', 'verifying'])
     .lt('expires_at', now)
     .select('id, user_id');
 
@@ -180,8 +181,9 @@ export async function getPayment(paymentId: string): Promise<PaymentIntent | nul
     return null;
   }
 
-  // Auto-expire if needed
-  if (payment.status === 'pending' && isExpired(payment.expires_at)) {
+  // Auto-expire if needed (pending, detecting, or verifying states)
+  const expirableStatuses: PaymentStatus[] = ['pending', 'detecting', 'verifying'];
+  if (expirableStatuses.includes(payment.status as PaymentStatus) && isExpired(payment.expires_at)) {
     await updatePaymentStatus({
       payment_id: paymentId,
       new_status: 'expired',

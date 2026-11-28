@@ -11,15 +11,23 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "clear": "rm -rf node_modules package-lock.json .next"
+    "clear": "rm -rf node_modules package-lock.json .next",
+    "script:balances": "tsx scripts/check-balances.ts",
+    "script:users": "tsx scripts/find-circle-users.ts",
+    "script:test-sepolia": "tsx scripts/test-sepolia-withdraw.ts",
+    "script:health": "tsx scripts/monitor-server.ts",
+    "script:simulate": "tsx scripts/simulate-send.ts"
   },
   "dependencies": {
     "@circle-fin/bridge-kit": "^1.17.3",
     "@circle-fin/user-controlled-wallets": "^10.8.1",
     "@circle-fin/w3s-pw-web-sdk": "^1.1.11",
+    "@rainbow-me/rainbowkit": "^2.2.11",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.49.4",
+    "@tanstack/react-query": "^5.108.4",
     "bignumber.js": "^9.1.2",
+    "dotenv": "^18.0.10",
     "ethers": "^6.17.0",
     "lucide-react": "^0.468.0",
     "next": "^15.1.6",
@@ -27,6 +35,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "viem": "^2.55.1",
+    "wagmi": "^2.19.5",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -37,6 +46,7 @@
     "@types/react-dom": "^19.0.2",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.2"
   }
 }

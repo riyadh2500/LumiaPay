@@ -11,7 +11,6 @@ interface MerchantProfile {
 export default function SettingsForm() {
   const [businessName, setBusinessName] = useState('');
   const [walletAddress, setWalletAddress] = useState('');
-  const [aptosAddress, setAptosAddress] = useState('');
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [walletLoading, setWalletLoading] = useState(false);
@@ -36,7 +35,6 @@ export default function SettingsForm() {
     function onConnect() { loadCircleWallet(); }
     function onDisconnect() {
       setWalletAddress('');
-      setAptosAddress('');
       fetch('/api/merchant', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -55,18 +53,12 @@ export default function SettingsForm() {
   async function loadCircleWallet() {
     const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true';
     if (isDisconnected) return;
-
     setWalletLoading(true);
     try {
       const res = await fetch('/api/circle/wallet');
       const data = await res.json();
       if (data.wallet?.address) {
         setWalletAddress(data.wallet.address);
-        const aptos = data.wallet.extraAddresses?.find(
-          (e: { blockchain: string; address: string }) => e.blockchain === 'APTOS-TESTNET'
-        );
-        if (aptos) setAptosAddress(aptos.address);
-
         await fetch('/api/merchant', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -122,13 +114,9 @@ export default function SettingsForm() {
       <div className="field">
         <label htmlFor="business_name">Business name</label>
         <input
-          id="business_name"
-          type="text"
-          required
-          maxLength={120}
+          id="business_name" type="text" required maxLength={120}
           placeholder="Acme Store"
-          value={businessName}
-          onChange={e => setBusinessName(e.target.value)}
+          value={businessName} onChange={e => setBusinessName(e.target.value)}
         />
         <span className="hint">Displayed on the checkout page so customers know who they're paying.</span>
       </div>
@@ -137,10 +125,9 @@ export default function SettingsForm() {
       <div className="field">
         <label htmlFor="wallet_address" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Wallet size={13} />
-          EVM Wallet Address
+          Circle Wallet Address
           <button
-            type="button"
-            onClick={loadCircleWallet}
+            type="button" onClick={loadCircleWallet}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: '0 4px', display: 'flex', alignItems: 'center' }}
             title="Refresh from Circle Wallet"
           >
@@ -161,43 +148,14 @@ export default function SettingsForm() {
             {walletLoading ? 'Loading Circle Wallet...' : 'No Circle Wallet connected. Connect from the top bar.'}
           </div>
         )}
-        <span className="hint">Used for EVM chains (Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Arc, Monad).</span>
-      </div>
-
-      {/* Aptos Wallet Address */}
-      <div className="field">
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Wallet size={13} />
-          Aptos Wallet Address
-        </label>
-
-        {aptosAddress ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', background: 'var(--canvas)', borderRadius: '11px', border: '1.5px solid #bbf7d0' }}>
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#00D4AA', flexShrink: 0 }} />
-            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: 'var(--ink)', flex: 1, wordBreak: 'break-all' }}>
-              {aptosAddress}
-            </span>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', background: 'var(--canvas)', borderRadius: '11px', border: '1.5px solid var(--line)', color: 'var(--muted)', fontSize: 13 }}>
-            <AlertCircle size={14} />
-            {walletLoading ? 'Loading...' : 'No Aptos wallet found. Create wallets from Portfolio page.'}
-          </div>
-        )}
-        <span className="hint">Used for Aptos chain payments. Auto-filled from your Circle Wallet.</span>
+        <span className="hint">Used for all EVM chains: Arc, Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Monad.</span>
       </div>
 
       {/* Save */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <button
-          type="submit"
-          className="button"
-          disabled={loading || !walletAddress}
-          style={{ minWidth: 160 }}
-        >
+        <button type="submit" className="button" disabled={loading || !walletAddress} style={{ minWidth: 160 }}>
           {loading ? 'Saving…' : <><Save size={14} /> Save business name</>}
         </button>
-
         {walletAddress && (
           <span className="wallet-chip">
             <span className="dot" />

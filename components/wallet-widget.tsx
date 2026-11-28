@@ -1,5 +1,4 @@
 'use client'
-
 import { useState, useEffect, useRef } from 'react'
 import { Wallet, Loader2, ChevronDown, Copy, Check, ExternalLink, LogOut, RefreshCw } from 'lucide-react'
 
@@ -73,11 +72,23 @@ export default function WalletWidget() {
     setLoading(true)
     localStorage.removeItem(DISCONNECT_KEY)
     try {
-      const initRes = await fetch('/api/circle/init-user', { method: 'POST' })
+      // Check if user was previously disconnected — if so, force PIN via reconnect mode
+      const wasDisconnected = true // always require PIN on explicit connect
+      const initRes = await fetch('/api/circle/init-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reconnect: wasDisconnected }),
+      })
       const initData = await initRes.json()
       if (!initRes.ok) { setLoading(false); return }
-      if (!initData.needsSetup) { await fetchWallet(); return }
 
+      if (!initData.needsSetup) {
+        // No PIN challenge available — connect directly
+        await fetchWallet()
+        return
+      }
+
+      // Show PIN popup (either first-time setup or reconnect verification)
       const { loadCircleSDK } = await import('@/lib/circle/sdk')
       const W3SSdk = await loadCircleSDK()
       const sdk = new W3SSdk({ appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! } })
@@ -87,7 +98,10 @@ export default function WalletWidget() {
         sdk.execute(initData.challengeId, (err: any) => { if (err) reject(err); else resolve() })
       })
       await fetchWallet()
-    } catch { setLoading(false) }
+    } catch (err: any) {
+      console.error('[Wallet] connect error:', err)
+      setLoading(false)
+    }
   }
 
   const usdc = parseFloat(wallet?.usdcBalance || '0')
@@ -97,7 +111,6 @@ export default function WalletWidget() {
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative' }}>
-
       {/* ── Trigger Button ── */}
       <button
         onClick={() => setOpen(o => !o)}
@@ -175,7 +188,6 @@ export default function WalletWidget() {
                     ● Connected
                   </span>
                 </div>
-
                 {/* Balance */}
                 <div style={{ textAlign: 'center', padding: '6px 0' }}>
                   <div style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-1px', color: 'var(--ink)' }}>
@@ -209,24 +221,6 @@ export default function WalletWidget() {
                   </a>
                 </div>
               </div>
-
-              {/* Extra addresses (e.g. Aptos) */}
-              {wallet.extraAddresses && wallet.extraAddresses.map((extra) => {
-                const shortExtra = `${extra.address.slice(0, 6)}...${extra.address.slice(-4)}`
-                const label = extra.blockchain.replace('-TESTNET', '').replace('-DEVNET', '')
-                return (
-                  <div key={extra.blockchain} style={{ padding: '10px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <div style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>{label} Address</div>
-                      <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>{shortExtra}</div>
-                    </div>
-                    <button onClick={() => copyAddr(extra.address, extra.blockchain)}
-                      style={{ background: 'var(--canvas)', border: '1px solid var(--line)', borderRadius: '8px', padding: '5px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted)', fontWeight: 700 }}>
-                      {copied === extra.blockchain ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
-                    </button>
-                  </div>
-                )
-              })}
 
               {/* Refresh + Disconnect */}
               <div style={{ padding: '10px 20px', display: 'flex', gap: '8px' }}>

@@ -1,129 +1,109 @@
-'use client';
+'use client'
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { TOKEN_LIST } from '@/lib/tokens';
-import { Plus } from 'lucide-react';
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { TOKEN_LIST } from '@/lib/tokens'
+import { Plus, Wallet, AlertCircle } from 'lucide-react'
 
-type WalletType = 'evm' | 'aptos';
+// Chains that support EURC
+const EURC_CHAINS = [
+  { name: 'Arc',       logo: '/chains/arc.webp'      },
+  { name: 'Ethereum',  logo: '/chains/ethereum.png'  },
+  { name: 'Base',      logo: '/chains/base.jpeg'     },
+  { name: 'Avalanche', logo: '/chains/avalanche.png' },
+]
+
+// Chains that do NOT support EURC
+const EURC_UNSUPPORTED = [
+  { name: 'Arbitrum', logo: '/chains/arbitrum.png' },
+  { name: 'Optimism', logo: '/chains/optimism.png' },
+  { name: 'Polygon',  logo: '/chains/polygon.png'  },
+  { name: 'Monad',    logo: '/chains/monad.png'    },
+]
 
 export default function NewPaymentForm() {
-  const router = useRouter();
-  const [label, setLabel] = useState('');
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('USDC');
-  const [walletType, setWalletType] = useState<WalletType>('evm');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [aptosAddress, setAptosAddress] = useState('');
-  const [evmAddress, setEvmAddress] = useState('');
+  const router = useRouter()
+  const [label, setLabel] = useState('')
+  const [amount, setAmount] = useState('')
+  const [currency, setCurrency] = useState('USDC')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [walletAddress, setWalletAddress] = useState('')
+  const [walletLoading, setWalletLoading] = useState(true)
 
-  // Load wallet addresses on mount
   useEffect(() => {
-    fetch('/api/circle/wallet')
-      .then(r => r.json())
-      .then(data => {
-        if (data.wallet?.address) setEvmAddress(data.wallet.address);
-        const aptos = data.wallet?.extraAddresses?.find(
-          (e: { blockchain: string; address: string }) => e.blockchain === 'APTOS-TESTNET'
-        );
-        if (aptos) setAptosAddress(aptos.address);
-      })
-      .catch(() => {});
-  }, []);
+    const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true'
+    if (!isDisconnected) loadWallet()
+    else setWalletLoading(false)
+
+    function onConnect() { loadWallet() }
+    function onDisconnect() { setWalletAddress('') }
+    window.addEventListener('circle_wallet_connected', onConnect)
+    window.addEventListener('circle_wallet_disconnected', onDisconnect)
+    return () => {
+      window.removeEventListener('circle_wallet_connected', onConnect)
+      window.removeEventListener('circle_wallet_disconnected', onDisconnect)
+    }
+  }, [])
+
+  async function loadWallet() {
+    setWalletLoading(true)
+    try {
+      const res = await fetch('/api/circle/wallet')
+      const data = await res.json()
+      if (data.wallet?.address) setWalletAddress(data.wallet.address)
+    } catch {}
+    finally { setWalletLoading(false) }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
+    e.preventDefault()
+    if (!walletAddress) { setError('Connect your Circle Wallet first.'); return }
+    setError('')
+    setLoading(true)
     try {
       const res = await fetch('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, amount, currency, wallet_type: walletType }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error ?? 'Something went wrong.');
-        setLoading(false);
-        return;
-      }
-
-      router.push(`/pay/${data.id}`);
+        body: JSON.stringify({ label, amount, currency }),
+      })
+      const data = await res.json()
+      if (!res.ok) { setError(data.error ?? 'Something went wrong.'); setLoading(false); return }
+      router.push(`/pay/${data.id}`)
     } catch {
-      setError('Network error. Please try again.');
-      setLoading(false);
+      setError('Network error. Please try again.')
+      setLoading(false)
     }
   }
-
-  const activeAddress = walletType === 'aptos' ? aptosAddress : evmAddress;
 
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
       {error && <div className="alert">{error}</div>}
 
-      {/* Wallet Type Toggle */}
+      {/* Wallet address */}
       <div className="field">
         <label>Receive payment to</label>
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-          <button
-            type="button"
-            onClick={() => setWalletType('evm')}
-            style={{
-              flex: 1,
-              padding: '10px 16px',
-              borderRadius: '10px',
-              border: `2px solid ${walletType === 'evm' ? '#c8ff70' : 'var(--line)'}`,
-              background: walletType === 'evm' ? '#f0fff0' : 'var(--canvas)',
-              color: walletType === 'evm' ? '#1d5c3a' : 'var(--muted)',
-              fontWeight: 700,
-              fontSize: '13px',
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-            }}
-          >
-            ⬡ EVM Wallet
-            <div style={{ fontSize: '11px', fontWeight: 500, marginTop: '2px', opacity: 0.7 }}>
-              Ethereum, Arbitrum, Base…
+        {walletLoading ? (
+          <div style={{ padding: '10px 14px', background: 'var(--canvas)', borderRadius: '10px', border: '1.5px solid var(--line)', fontSize: '13px', color: 'var(--muted)' }}>
+            Loading wallet...
+          </div>
+        ) : walletAddress ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: 'var(--canvas)', borderRadius: '10px', border: '1.5px solid #bbf7d0' }}>
+            <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: '#dcfce7', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <Wallet size={15} color="#16a34a" />
             </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setWalletType('aptos'); if (currency === 'EURC') setCurrency('USDC') }}
-            style={{
-              flex: 1,
-              padding: '10px 16px',
-              borderRadius: '10px',
-              border: `2px solid ${walletType === 'aptos' ? '#00D4AA' : 'var(--line)'}`,
-              background: walletType === 'aptos' ? '#f0fffc' : 'var(--canvas)',
-              color: walletType === 'aptos' ? '#00796b' : 'var(--muted)',
-              fontWeight: 700,
-              fontSize: '13px',
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-            }}
-          >
-            ◈ Aptos Wallet
-            <div style={{ fontSize: '11px', fontWeight: 500, marginTop: '2px', opacity: 0.7 }}>
-              Aptos chain only
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Circle Wallet · Arc, ETH, ARB, Base, OP, Polygon, AVAX, Monad</div>
+              <div style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--ink)', fontWeight: 600 }}>
+                {walletAddress.slice(0, 12)}...{walletAddress.slice(-8)}
+              </div>
             </div>
-          </button>
-        </div>
-
-        {/* Show selected wallet address */}
-        {activeAddress ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 12px', background: 'var(--canvas)', borderRadius: '9px', border: '1.5px solid var(--line)' }}>
-            <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: walletType === 'aptos' ? '#00D4AA' : '#16a34a', flexShrink: 0 }} />
-            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: '12px', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {activeAddress}
-            </span>
+            <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: 700, background: '#f0fdf4', padding: '3px 8px', borderRadius: '20px', border: '1px solid #bbf7d0', flexShrink: 0 }}>● Connected</div>
           </div>
         ) : (
-          <div style={{ padding: '9px 12px', background: '#ffe7e8', borderRadius: '9px', fontSize: '12px', color: 'var(--danger)' }}>
-            {walletType === 'aptos' ? 'No Aptos wallet found. Create from Portfolio page.' : 'No EVM wallet connected. Connect from top bar.'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 14px', background: '#ffe7e8', borderRadius: '10px', border: '1.5px solid #fecaca', fontSize: '13px', color: 'var(--danger)', fontWeight: 600 }}>
+            <AlertCircle size={15} />
+            No wallet connected — click <strong>Connect Wallet</strong> in the top bar.
           </div>
         )}
       </div>
@@ -132,13 +112,9 @@ export default function NewPaymentForm() {
         <div className="field" style={{ gridColumn: '1 / -1' }}>
           <label htmlFor="label">Payment label</label>
           <input
-            id="label"
-            type="text"
-            required
-            maxLength={200}
+            id="label" type="text" required maxLength={200}
             placeholder="e.g. Invoice #1042 or Order #8821"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
+            value={label} onChange={e => setLabel(e.target.value)}
           />
           <span className="hint">Shown to your customer on the checkout page.</span>
         </div>
@@ -146,54 +122,57 @@ export default function NewPaymentForm() {
         <div className="field">
           <label htmlFor="amount">Amount</label>
           <input
-            id="amount"
-            type="text"
-            inputMode="decimal"
-            required
-            pattern="^\d+(\.\d+)?$"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            id="amount" type="text" inputMode="decimal" required
+            pattern="^\d+(\.\d+)?$" placeholder="0.00"
+            value={amount} onChange={e => setAmount(e.target.value)}
           />
         </div>
 
         <div className="field">
           <label htmlFor="currency">Token</label>
-          <select
-            id="currency"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-          >
-            {TOKEN_LIST
-              .filter(t => walletType === 'aptos' ? t.symbol === 'USDC' : true)
-              .map((t) => (
-                <option key={t.symbol} value={t.symbol}>
-                  {t.symbol} — {t.name}
-                </option>
-              ))}
+          <select id="currency" value={currency} onChange={e => setCurrency(e.target.value)}>
+            {TOKEN_LIST.map(t => (
+              <option key={t.symbol} value={t.symbol}>{t.symbol} — {t.name}</option>
+            ))}
           </select>
-          {walletType === 'evm' && currency === 'EURC' && (
-            <div style={{ marginTop: '8px', padding: '10px 12px', background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '9px', fontSize: '12px', color: '#92400e', lineHeight: 1.6 }}>
-              ⚠️ EURC is <strong>not supported</strong> on: Arbitrum, Optimism, Polygon, Monad, Aptos.<br />
-              EURC only works on: <strong>Arc, Ethereum, Base, Avalanche</strong>.
+
+          {/* EURC supported chains info — only show when EURC selected */}
+          {currency === 'EURC' && (
+            <div style={{ marginTop: '12px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#16a34a', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                ✓ EURC supported on
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+                {EURC_CHAINS.map(c => (
+                  <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '20px', border: '1.5px solid #bbf7d0', background: '#f0fdf4', fontSize: '12px', fontWeight: 600, color: '#15803d' }}>
+                    <img src={c.logo} alt={c.name} style={{ width: '15px', height: '15px', borderRadius: '50%', objectFit: 'cover' }} />
+                    {c.name}
+                  </div>
+                ))}
+              </div>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                ✗ EURC not supported on
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {EURC_UNSUPPORTED.map(c => (
+                  <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '20px', border: '1.5px solid var(--line)', background: 'var(--canvas)', fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
+                    <img src={c.logo} alt={c.name} style={{ width: '15px', height: '15px', borderRadius: '50%', objectFit: 'cover', opacity: 0.5 }} />
+                    {c.name}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
       </div>
 
       <div className="hint" style={{ marginBottom: 20 }}>
-        Payment links expire after <strong>15 minutes</strong>. The exact token
-        amount is locked in at creation time.
+        Payment links expire after <strong>15 minutes</strong>. The exact token amount is locked in at creation time.
       </div>
 
-      <button
-        type="submit"
-        className="button lime"
-        disabled={loading || !activeAddress}
-        style={{ minWidth: 180 }}
-      >
+      <button type="submit" className="button lime" disabled={loading || !walletAddress} style={{ minWidth: 180 }}>
         {loading ? 'Creating…' : <><Plus size={15} /> Create payment link</>}
       </button>
     </form>
-  );
+  )
 }

@@ -21,6 +21,7 @@ interface Payment {
   metadata?: {
     multi_chain?: boolean;
     supported_chains?: string[];
+    verified_chain?: string;
   };
 }
 
@@ -85,6 +86,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
   const [amountCopied, setAmountCopied] = useState(false);
   const { secondsLeft, formatted: countdown } = useCountdown(initial.expires_at);
 
+  // Always Arc Testnet for EVM payments
   const currentChain = CHAINS['arc-testnet'];
 
   const isPending = status === 'pending' || status === 'detecting';
@@ -167,7 +169,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
               className="button secondary"
               style={{ marginTop: 20, fontSize: 12 }}
             >
-              View on {currentChain.name} <ExternalLink size={12} />
+              View on {currentChain.shortName}Scan <ExternalLink size={12} />
             </a>
           )}
         </div>
@@ -247,8 +249,13 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
             <div className="details">
               <div>
                 <span>Network</span>
-                <b style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <span>{currentChain.logo}</span> {currentChain.name}
+                <b style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <img
+                    src="/chains/arc.webp"
+                    alt={currentChain.name}
+                    style={{ width: '16px', height: '16px', borderRadius: '50%', objectFit: 'cover' }}
+                  />
+                  {currentChain.name}
                 </b>
               </div>
               <div>
@@ -267,7 +274,6 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
             <div className="how-to-pay">
               <h5>How to pay</h5>
 
-              {/* Add Arc to wallet button */}
               <button
                 onClick={addArcToWallet}
                 type="button"
@@ -282,28 +288,12 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
                 <PlusCircle size={15} />
                 Add Arc Testnet to MetaMask (one click)
               </button>
-
               <ol>
-                <li>
-                  <span>1</span>
-                  Open your wallet (MetaMask, Rabby, Rainbow, etc.)
-                </li>
-                <li>
-                  <span>2</span>
-                  Make sure you are on Arc Testnet (Chain ID: {currentChain.chainId}) — use the button above to add it instantly.
-                </li>
-                <li>
-                  <span>3</span>
-                  Scan the QR code or paste the wallet address above.
-                </li>
-                <li>
-                  <span>4</span>
-                  Send exactly <strong>{initial.amount} {initial.currency}</strong>.
-                </li>
-                <li>
-                  <span>5</span>
-                  This page updates automatically once the transaction confirms.
-                </li>
+                <li><span>1</span>Open your wallet (MetaMask, Rabby, Rainbow, etc.)</li>
+                <li><span>2</span>Make sure you are on <strong>{currentChain.name}</strong> (Chain ID: {currentChain.chainId}) — use the button above to add it instantly.</li>
+                <li><span>3</span>Scan the QR code or paste the wallet address above.</li>
+                <li><span>4</span>Send exactly <strong>{initial.amount} {initial.currency}</strong>.</li>
+                <li><span>5</span>This page updates automatically once the transaction confirms.</li>
               </ol>
             </div>
           </div>

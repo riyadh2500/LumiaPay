@@ -10,7 +10,6 @@ const ALL_CHAINS = [
   'OP-SEPOLIA',
   'MATIC-AMOY',
   'AVAX-FUJI',
-  'APTOS-TESTNET',
   'MONAD-TESTNET',
 ];
 

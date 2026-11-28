@@ -16,7 +16,6 @@ const ALL_CHAINS = [
   { id: 'MATIC-AMOY',   name: 'Polygon',   shortName: 'MATIC', color: '#8247E5', eurc: false },
   { id: 'AVAX-FUJI',    name: 'Avalanche', shortName: 'AVAX',  color: '#E84142', eurc: true  },
   { id: 'MONAD-TESTNET',name: 'Monad',     shortName: 'MON',   color: '#8B5CF6', eurc: false },
-  { id: 'APTOS-TESTNET',name: 'Aptos',     shortName: 'APT',   color: '#00D4AA', eurc: false },
 ];
 
 export async function GET(req: NextRequest) {
@@ -38,7 +37,7 @@ export async function GET(req: NextRequest) {
     wallets.forEach(w => { walletMap[w.blockchain] = w })
 
     // For each wallet that exists, fetch balances
-    const balanceMap: Record<string, { usdc: string; eurc: string }> = {}
+    const balanceMap: Record<string, { usdc: string; eurc: string; native: string }> = {}
     await Promise.all(
       wallets.map(async (w) => {
         try {
@@ -47,17 +46,25 @@ export async function GET(req: NextRequest) {
             walletId: w.id,
           })
           const bals = balRes.data?.tokenBalances ?? []
-          // Only count non-native tokens to avoid duplicate counting (Arc has both native + ERC20 USDC)
+          
+          // Find USDC (non-native ERC20)
           const usdc = bals.find((b: any) => b.token?.symbol === 'USDC' && !b.token?.isNative)
             ?? bals.find((b: any) => b.token?.symbol === 'USDC') // fallback for chains with only native
+          
+          // Find EURC (non-native ERC20)
           const eurc = bals.find((b: any) => b.token?.symbol === 'EURC' && !b.token?.isNative)
             ?? bals.find((b: any) => b.token?.symbol === 'EURC')
+          
+          // Find native token (ETH, MATIC, AVAX, etc.)
+          const native = bals.find((b: any) => b.token?.isNative === true)
+          
           balanceMap[w.blockchain] = {
             usdc: usdc?.amount ?? '0',
             eurc: eurc?.amount ?? '0',
+            native: native?.amount ?? '0',
           }
         } catch {
-          balanceMap[w.blockchain] = { usdc: '0', eurc: '0' }
+          balanceMap[w.blockchain] = { usdc: '0', eurc: '0', native: '0' }
         }
       })
     )
@@ -65,13 +72,14 @@ export async function GET(req: NextRequest) {
     // Build portfolio for ALL chains (show even if no wallet yet)
     const portfolio = ALL_CHAINS.map(chain => {
       const wallet = walletMap[chain.id]
-      const bals = balanceMap[chain.id] ?? { usdc: '0', eurc: '0' }
+      const bals = balanceMap[chain.id] ?? { usdc: '0', eurc: '0', native: '0' }
       return {
         chain,
         walletId: wallet?.id ?? null,
         address: wallet?.address ?? null,
         usdcBalance: bals.usdc,
         eurcBalance: chain.eurc ? bals.eurc : null,
+        nativeBalance: bals.native,
         hasWallet: !!wallet,
       }
     })

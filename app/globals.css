@@ -16,12 +16,12 @@
 
 [data-theme='dark'] {
   --ink: #f0f7f3;
-  --muted: #8aab9b;
-  --line: #243d30;
+  --muted: #9db8a8;
+  --line: #2d4a3a;
   --mint: #0e2a1d;
-  --surface: #131f19;
-  --canvas: #0d1710;
-  --paper: #131f19;
+  --surface: #1a2b21;
+  --canvas: #0f1b14;
+  --paper: #1a2b21;
   --lime: #c8ff70;
   --blue: #60a8ff;
   --danger: #ff7b8a;
@@ -171,7 +171,10 @@ button {
 }
 .nav-link:not(.active):hover {
   color: var(--ink);
-  background: #e6f5ed;
+  background: rgba(200, 255, 112, 0.15);
+}
+[data-theme='dark'] .nav-link:not(.active):hover {
+  background: rgba(200, 255, 112, 0.1);
 }
 /* New payment â€” always lime regardless of active state */
 .nav-new {
@@ -205,8 +208,11 @@ button {
 }
 .nav-signout:hover {
   color: var(--danger);
-  background: #ffe7e8;
-  border-color: #ffc9ca;
+  background: rgba(255, 123, 138, 0.1);
+  border-color: var(--danger);
+}
+[data-theme='dark'] .nav-signout:hover {
+  background: rgba(255, 123, 138, 0.15);
 }
 .main {
   min-width: 0;
@@ -215,7 +221,7 @@ button {
   font-family: 'DM Mono';
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: #638176;
+  color: var(--muted);
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
@@ -1459,6 +1465,26 @@ a.row:hover {
 }
 
 /* ---------- Animations ---------- */
+@keyframes pulse {
+  50% {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -2442,7 +2468,7 @@ html {
 /* Sidebar */
 [data-theme='dark'] .sidebar {
   background: rgba(19, 31, 25, 0.95);
-  border-color: #243d30;
+  border-color: #2d4a3a;
 }
 
 /* Nav links */
@@ -2454,7 +2480,7 @@ html {
   color: #0d1710;
 }
 [data-theme='dark'] .nav-link:not(.active):hover {
-  background: #1a3025;
+  background: #1f3328;
   color: #f0f7f3;
 }
 [data-theme='dark'] .nav-new {
@@ -2463,7 +2489,7 @@ html {
 }
 [data-theme='dark'] .nav-signout {
   color: #8aab9b;
-  border-color: #243d30;
+  border-color: #2d4a3a;
 }
 [data-theme='dark'] .nav-signout:hover {
   background: #2a1215;
@@ -2477,7 +2503,7 @@ html {
 /* Cards */
 [data-theme='dark'] .card {
   background: rgba(19, 31, 25, 0.95);
-  border-color: #243d30;
+  border-color: #2d4a3a;
   box-shadow: 0 12px 36px rgba(0,0,0,0.4);
 }
 
@@ -2505,7 +2531,7 @@ html {
   color: #8aab9b;
 }
 [data-theme='dark'] a.row:hover {
-  background: #1a3025;
+  background: #1f3328;
 }
 [data-theme='dark'] .order-name {
   color: #f0f7f3;
@@ -2559,9 +2585,9 @@ html {
   color: #0d1710;
 }
 [data-theme='dark'] .button.secondary {
-  background: #1a3025;
+  background: #1f3328;
   color: #f0f7f3;
-  border-color: #243d30;
+  border-color: #2d4a3a;
 }
 [data-theme='dark'] .button.lime {
   background: #c8ff70;
@@ -2571,7 +2597,7 @@ html {
 /* Wallet chip */
 [data-theme='dark'] .wallet-chip {
   background: #131f19;
-  border-color: #243d30;
+  border-color: #2d4a3a;
   color: #f0f7f3;
 }
 
@@ -2608,7 +2634,7 @@ html {
 [data-theme='dark'] .field input,
 [data-theme='dark'] .field select {
   background: #0d1a13;
-  border-color: #243d30;
+  border-color: #2d4a3a;
   color: #f0f7f3;
 }
 [data-theme='dark'] .field input:focus {
@@ -2641,12 +2667,12 @@ html {
   color: #f0f7f3;
 }
 [data-theme='dark'] .site-nav .button.secondary {
-  background: #1a3025;
+  background: #1f3328;
   color: #f0f7f3;
-  border-color: #243d30;
+  border-color: #2d4a3a;
 }
 [data-theme='dark'] .strip {
-  border-color: #243d30;
+  border-color: #2d4a3a;
   color: #8aab9b;
 }
 
@@ -2695,7 +2721,7 @@ html {
 }
 [data-theme='dark'] .currency-pill {
   background: #131f19;
-  border-color: #243d30;
+  border-color: #2d4a3a;
   color: #f0f7f3;
 }
 
@@ -2719,7 +2745,7 @@ html {
 
 /* Hero stats */
 [data-theme='dark'] .hero-preview-bar {
-  background: #1a3025;
+  background: #1f3328;
   border-bottom-color: #243d30;
 }
 [data-theme='dark'] .hero-preview-body {
@@ -2727,21 +2753,21 @@ html {
 }
 [data-theme='dark'] .hero-badge {
   background: #131f19;
-  border-color: #243d30;
+  border-color: #2d4a3a;
   color: #f0f7f3;
 }
 
 /* Checkout page */
 [data-theme='dark'] .pay-card {
   background: #131f19;
-  border-color: #243d30;
+  border-color: #2d4a3a;
 }
 [data-theme='dark'] .qr-section {
   background: #0d1a13;
 }
 [data-theme='dark'] .qr-wrap {
   background: white;
-  border-color: #243d30;
+  border-color: #2d4a3a;
 }
 [data-theme='dark'] .exact-amount-box {
   background: #0d1a13;
@@ -2749,14 +2775,14 @@ html {
   color: #f0f7f3;
 }
 [data-theme='dark'] .exact-amount-box:hover {
-  background: #1a3025;
+  background: #1f3328;
 }
 [data-theme='dark'] .exact-amount-box span {
   color: #8aab9b;
 }
 [data-theme='dark'] .merchant-chip {
   background: #131f19;
-  border-color: #243d30;
+  border-color: #2d4a3a;
   color: #f0f7f3;
 }
 [data-theme='dark'] .details {
@@ -2786,7 +2812,7 @@ html {
 }
 
 /* ============================================================
-   DARK MODE — PAGE-SPECIFIC FIXES (API Logs, Webhooks, Applications)
+   DARK MODE ï¿½ PAGE-SPECIFIC FIXES (API Logs, Webhooks, Applications)
    ============================================================ */
 
 /* -- Inline style overrides: code badges, monospace amounts -- */
@@ -2933,7 +2959,7 @@ html {
 }
 
 /* ============================================================
-   DARK MODE — AGGRESSIVE INLINE STYLE OVERRIDES
+   DARK MODE ï¿½ AGGRESSIVE INLINE STYLE OVERRIDES
    Targets all hardcoded light backgrounds used in developer pages
    ============================================================ */
 
@@ -3085,7 +3111,7 @@ html {
 }
 
 /* ============================================================
-   DEVELOPER PAGES — shared component classes
+   DEVELOPER PAGES ï¿½ shared component classes
    ============================================================ */
 
 /* Stat cards */
@@ -3108,7 +3134,7 @@ html {
 [data-theme='dark'] .dev-badge-yellow { background: #2a1f06; color: #fbbf24; border-color: #4a3510; }
 [data-theme='dark'] .dev-badge-red    { background: #2a0d12; color: #ff7b8a; border-color: #4a1a20; }
 [data-theme='dark'] .dev-badge-purple { background: #1a0a2e; color: #c084fc; border-color: #3d1a60; }
-[data-theme='dark'] .dev-badge-gray   { background: #0d1a13; color: #8aab9b; border-color: #243d30; }
+[data-theme='dark'] .dev-badge-gray   { background: #0d1a13; color: #8aab9b; border-color: #2d4a3a; }
 
 /* Info box */
 .dev-info-box { padding: 14px 18px; border-radius: 12px; display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); background: var(--canvas); }
@@ -3123,7 +3149,7 @@ html {
 [data-theme='dark'] .dev-table-header { background: #0d1a13; }
 .dev-table-row { border-bottom: 1px solid var(--line); transition: background 0.15s; }
 .dev-table-row:hover { background: var(--canvas); }
-[data-theme='dark'] .dev-table-row:hover { background: #1a3025; }
+[data-theme='dark'] .dev-table-row:hover { background: #1f3328; }
 
 /* Progress bar */
 .dev-progress-bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }

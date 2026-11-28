@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     .from('payments')
     .update({ status: 'expired' })
     .eq('user_id', user.id)
-    .eq('status', 'pending')
+    .in('status', ['pending', 'detecting', 'verifying'])
     .lt('expires_at', now);
 
   // Run all queries in parallel for speed

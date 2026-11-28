@@ -4,43 +4,81 @@ import { circleClient, ARC_BLOCKCHAIN } from '@/lib/circle/client';
 
 /**
  * POST /api/circle/init-user
- * 
- * Called after Google login. Creates a Circle user + wallet if not exists.
- * Returns { userToken, encryptionKey, challengeId } for frontend SDK.
+ *
+ * Two modes:
+ *  - reconnect=true  → signMessage challenge (triggers PIN entry screen)
+ *  - default         → createUserPinWithWallets (first-time setup)
  */
 export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const userId = user.id;
 
-    const userId = user.id; // Supabase user ID as Circle userId
+    // Parse body
+    let isReconnect = false;
+    try {
+      const body = await req.json();
+      isReconnect = body?.reconnect === true;
+    } catch {}
 
-    // 1. Create Circle user (idempotent — error 155101 means already exists)
+    // 1. Create Circle user (idempotent — 155101 = already exists)
     try {
       await circleClient.createUser({ userId });
     } catch (err: any) {
-      // 155101 = user already exists, that's fine
-      if (err?.response?.data?.code !== 155101) {
-        console.error('[Circle] createUser error:', err?.response?.data);
+      const code = err?.response?.data?.code ?? err?.code;
+      if (code !== 155101) {
+        console.error('[Circle] createUser error:', err?.response?.data ?? err);
       }
     }
 
-    // 2. Create user token
+    // 2. Get user token
     const tokenRes = await circleClient.createUserToken({ userId });
     const { userToken, encryptionKey } = tokenRes.data!;
 
-    // 3. Check if wallet already exists
+    // 3. Check existing wallets
     const walletsRes = await circleClient.listWallets({ userToken });
-    const arcWallet = walletsRes.data?.wallets?.find(
-      (w: any) => w.blockchain === ARC_BLOCKCHAIN
-    );
+    const wallets = walletsRes.data?.wallets ?? [];
+    const arcWallet = wallets.find((w: any) => w.blockchain === ARC_BLOCKCHAIN);
 
     if (arcWallet) {
-      // Wallet exists — just return token (no challenge needed)
+      if (isReconnect) {
+        // Reconnect: use signMessage to force PIN entry
+        // This creates a challenge that requires PIN confirmation
+        try {
+          const signRes = await circleClient.signMessage({
+            userToken,
+            walletId: arcWallet.id,
+            message: 'LumiaPay wallet connection verification',
+          });
+          const challengeId = signRes.data?.challengeId;
+          if (challengeId) {
+            console.log('[Circle] signMessage challengeId for PIN:', challengeId);
+            return NextResponse.json({
+              userToken,
+              encryptionKey,
+              challengeId,
+              needsSetup: true,
+              isSignChallenge: true,
+            });
+          }
+        } catch (err: any) {
+          console.error('[Circle] signMessage error:', err?.response?.data ?? err);
+        }
+
+        // Fallback — connect without PIN if signMessage fails
+        return NextResponse.json({
+          userToken,
+          encryptionKey,
+          walletAddress: arcWallet.address,
+          walletId: arcWallet.id,
+          needsSetup: false,
+        });
+      }
+
+      // Normal reconnect without PIN — wallet ready
       return NextResponse.json({
         userToken,
         encryptionKey,
@@ -50,12 +88,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 4. No wallet yet — create one (returns challengeId for frontend)
+    // 4. First time — create wallet with PIN setup
     const walletRes = await circleClient.createUserPinWithWallets({
       userId,
       blockchains: [ARC_BLOCKCHAIN],
     });
-
     const challengeId = walletRes.data?.challengeId;
 
     return NextResponse.json({

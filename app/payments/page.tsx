@@ -2,6 +2,7 @@ import { requireUser } from '@/components/require-user';
 import AppShell from '@/components/app-shell';
 import { TrendingUp } from 'lucide-react';
 import PortfolioView from '@/components/portfolio-view';
+import PortfolioWrapper from '@/components/portfolio-wrapper';
 
 export const metadata = { title: 'Portfolio — LumiaPay' };
 
@@ -16,11 +17,11 @@ export default async function PortfolioPage() {
         </span>
         <h1 className="heading">Portfolio</h1>
         <p className="subheading">
-          Your USDC and EURC balances across all Circle Wallet supported chains.
+          Your USDC and EURC balances across all supported chains.
         </p>
       </div>
 
-      <PortfolioView />
+      <PortfolioWrapper />
     </AppShell>
   );
 }

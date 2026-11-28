@@ -1,7 +1,7 @@
 import { requireUser } from '@/components/require-user';
 import AppShell from '@/components/app-shell';
-import { TestTube2, AlertCircle, Check } from 'lucide-react';
 import SandboxTester from '@/components/sandbox-tester';
+import { TestTube2, AlertCircle, Check } from 'lucide-react';
 
 export const metadata = { title: 'Sandbox — LumiaPay Developer' };
 
