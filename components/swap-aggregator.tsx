@@ -47,15 +47,31 @@ export default function SwapAggregator() {
 
   const availableTokens = getAvailableTokens(chainId)
   const dexConfig = getDEXConfig(chainId)
-  const availableDexes = getEnabledDexes(chainId)
+  
+  // Filter tokens and DEXes based on swap mode
+  const filteredTokens = swapMode === 'circle-swap' 
+    ? availableTokens.filter(t => ['USDC', 'EURC'].includes(t.symbol)) // Only stablecoins for Circle
+    : availableTokens // All tokens for Best Price and Any Token
+  
+  const availableDexes = swapMode === 'any-token'
+    ? getEnabledDexes(chainId).filter(d => d.key === 'lifi') // Only LiFi for Any Token
+    : swapMode === 'circle-swap'
+    ? getEnabledDexes(chainId).filter(d => d.key === 'cctp') // Only CCTP for Circle Swap
+    : getEnabledDexes(chainId) // All DEXes for Best Price
 
   // Initialize tokens
   useEffect(() => {
-    if (availableTokens.length >= 2 && !tokenIn) {
-      setTokenIn(availableTokens[1].address) // USDC
-      setTokenOut(availableTokens[0].address) // WETH
+    if (filteredTokens.length >= 2 && !tokenIn) {
+      // Set default tokens based on mode
+      if (swapMode === 'circle-swap') {
+        setTokenIn(filteredTokens[0].address) // USDC
+        setTokenOut(filteredTokens[1]?.address || filteredTokens[0].address) // EURC or USDC
+      } else {
+        setTokenIn(filteredTokens.find(t => t.symbol === 'USDC')?.address || filteredTokens[0].address)
+        setTokenOut(filteredTokens.find(t => t.symbol === 'WETH')?.address || filteredTokens[1].address)
+      }
     }
-  }, [availableTokens, tokenIn])
+  }, [filteredTokens, tokenIn, swapMode])
 
   // Auto-select best DEX when quotes change
   useEffect(() => {
@@ -67,8 +83,8 @@ export default function SwapAggregator() {
     }
   }, [quotes, swapMode, selectedDex])
 
-  const selectedTokenIn = availableTokens.find(t => t.address === tokenIn)
-  const selectedTokenOut = availableTokens.find(t => t.address === tokenOut)
+  const selectedTokenIn = filteredTokens.find(t => t.address === tokenIn)
+  const selectedTokenOut = filteredTokens.find(t => t.address === tokenOut)
   const currentRouter = availableDexes.find(d => d.key === selectedDex)?.dex
 
   const { data: balance } = useBalance({
@@ -264,7 +280,7 @@ export default function SwapAggregator() {
           <Zap size={18} />
           <span>Any token</span>
           <span style={{ fontSize: '10px', fontWeight: 600, opacity: 0.8 }}>
-            LiFi routing
+            LiFi routing only
           </span>
         </button>
 
@@ -289,7 +305,7 @@ export default function SwapAggregator() {
           <Shield size={18} />
           <span>Circle swap</span>
           <span style={{ fontSize: '10px', fontWeight: 600, opacity: 0.8 }}>
-            Stablecoins
+            USDC/EURC bridge
           </span>
         </button>
       </div>
@@ -410,7 +426,7 @@ export default function SwapAggregator() {
 
           {/* Token In */}
           <TokenSelector
-            tokens={availableTokens.filter(t => t.address !== tokenOut)}
+            tokens={filteredTokens.filter(t => t.address !== tokenOut)}
             selected={tokenIn}
             onChange={setTokenIn}
             label="Sell"
@@ -433,7 +449,7 @@ export default function SwapAggregator() {
 
           {/* Token Out */}
           <TokenSelector
-            tokens={availableTokens.filter(t => t.address !== tokenIn)}
+            tokens={filteredTokens.filter(t => t.address !== tokenIn)}
             selected={tokenOut}
             onChange={setTokenOut}
             label="Receive"
@@ -716,9 +732,9 @@ export default function SwapAggregator() {
           )}
 
           <div style={{ marginTop: '12px', fontSize: '11px', color: 'var(--muted)', textAlign: 'center' }}>
-            {swapMode === 'best-price' && `Best rate automatically selected from ${availableDexes.length} DEXes`}
-            {swapMode === 'any-token' && 'LiFi routing coming soon'}
-            {swapMode === 'circle-swap' && 'Circle CCTP bridge for stablecoins'}
+            {swapMode === 'best-price' && `Best rate from ${availableDexes.length} DEXes • All testnet tokens`}
+            {swapMode === 'any-token' && 'LiFi aggregator routing • All testnet tokens'}
+            {swapMode === 'circle-swap' && 'Circle CCTP bridge • USDC/EURC only'}
           </div>
         </div>
       )}
