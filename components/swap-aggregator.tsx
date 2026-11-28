@@ -3,7 +3,7 @@
 import { ArrowDownUp, Wallet, Loader2, CheckCircle, ExternalLink, TrendingUp, Zap, Shield } from 'lucide-react'
 import { ConnectButton } from '@rainbow-me/rainbowkit'
 import { useAccount, useBalance, useSwitchChain, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { sepolia, arbitrumSepolia, baseSepolia, optimismSepolia } from 'wagmi/chains'
 import { getDEXConfig, getAvailableTokens, getEnabledDexes } from '@/lib/dex-config'
 import { ERC20_ABI, prepareApprovalTransaction, prepareSwapTransaction } from '@/lib/swap/uniswap-swap'
@@ -59,13 +59,13 @@ export default function SwapAggregator() {
 
   // Auto-select best DEX when quotes change
   useEffect(() => {
-    if (quotes.length > 0 && swapMode === 'best-price') {
+    if (quotes.length > 0 && swapMode === 'best-price' && !selectedDex) {
       const bestQuote = quotes.find(q => q.isBest)
       if (bestQuote) {
         setSelectedDex(bestQuote.key)
       }
     }
-  }, [quotes, swapMode])
+  }, [quotes, swapMode, selectedDex])
 
   const selectedTokenIn = availableTokens.find(t => t.address === tokenIn)
   const selectedTokenOut = availableTokens.find(t => t.address === tokenOut)
@@ -93,6 +93,54 @@ export default function SwapAggregator() {
   const { isLoading: isApproving, isSuccess: isApproved } = useWaitForTransactionReceipt({ hash: approveHash })
   const { isLoading: isSwapping, isSuccess: isSwapSuccess } = useWaitForTransactionReceipt({ hash: swapHash })
 
+  const needsApproval = () => {
+    if (!amount || !selectedTokenIn || !allowance) return true
+    try {
+      const amountBigInt = parseUnits(amount, selectedTokenIn.decimals)
+      return allowance < amountBigInt
+    } catch {
+      return true
+    }
+  }
+
+  const handleApprove = useCallback(async () => {
+    if (!currentRouter || !selectedTokenIn) return
+    setSwapStep('approving')
+    const approveTx = prepareApprovalTransaction(
+      tokenIn,
+      currentRouter.router,
+      amount,
+      selectedTokenIn.decimals
+    )
+    approve(approveTx as any)
+  }, [currentRouter, selectedTokenIn, tokenIn, amount, approve])
+
+  const handleSwap = useCallback(async () => {
+    if (!currentRouter || !selectedTokenIn || !selectedTokenOut || !address) return
+    setSwapStep('swapping')
+    const swapTx = prepareSwapTransaction(
+      currentRouter.router,
+      {
+        tokenIn,
+        tokenOut,
+        amountIn: amount,
+        decimalsIn: selectedTokenIn.decimals,
+        decimalsOut: selectedTokenOut.decimals,
+        recipient: address,
+        slippageTolerance: 2,
+      }
+    )
+    swap(swapTx as any)
+  }, [currentRouter, selectedTokenIn, selectedTokenOut, address, tokenIn, tokenOut, amount, swap])
+
+  const handleExecute = () => {
+    if (needsApproval()) {
+      handleApprove()
+    } else {
+      handleSwap()
+    }
+  }
+
   // Fetch quotes from all DEXes
   useEffect(() => {
     if (!amount || Number(amount) <= 0 || !tokenIn || !tokenOut) {
@@ -104,7 +152,8 @@ export default function SwapAggregator() {
       setLoadingQuotes(true)
       await new Promise(resolve => setTimeout(resolve, 800))
 
-      const newQuotes: DexQuote[] = availableDexes.map(({ key, dex }) => {
+      const dexes = getEnabledDexes(chainId)
+      const newQuotes: DexQuote[] = dexes.map(({ key, dex }) => {
         const baseOutput = Number(amount) * 0.98
         const variation = (Math.random() - 0.5) * 0.03
         const output = baseOutput * (1 + variation)
@@ -135,13 +184,13 @@ export default function SwapAggregator() {
     }
 
     fetchQuotes()
-  }, [chainId, tokenIn, tokenOut, amount, availableDexes])
+  }, [chainId, tokenIn, tokenOut, amount, selectedTokenIn?.symbol, selectedTokenOut?.symbol])
 
   useEffect(() => {
     if (isApproved && swapStep === 'approving') {
       handleSwap()
     }
-  }, [isApproved])
+  }, [isApproved, swapStep, handleSwap])
 
   useEffect(() => {
     if (isSwapSuccess) {
@@ -152,54 +201,6 @@ export default function SwapAggregator() {
       }, 5000)
     }
   }, [isSwapSuccess])
-
-  const needsApproval = () => {
-    if (!amount || !selectedTokenIn || !allowance) return true
-    try {
-      const amountBigInt = parseUnits(amount, selectedTokenIn.decimals)
-      return allowance < amountBigInt
-    } catch {
-      return true
-    }
-  }
-
-  const handleApprove = async () => {
-    if (!currentRouter || !selectedTokenIn) return
-    setSwapStep('approving')
-    const approveTx = prepareApprovalTransaction(
-      tokenIn,
-      currentRouter.router,
-      amount,
-      selectedTokenIn.decimals
-    )
-    approve(approveTx as any)
-  }
-
-  const handleSwap = async () => {
-    if (!currentRouter || !selectedTokenIn || !selectedTokenOut || !address) return
-    setSwapStep('swapping')
-    const swapTx = prepareSwapTransaction(
-      currentRouter.router,
-      {
-        tokenIn,
-        tokenOut,
-        amountIn: amount,
-        decimalsIn: selectedTokenIn.decimals,
-        decimalsOut: selectedTokenOut.decimals,
-        recipient: address,
-        slippageTolerance: 2,
-      }
-    )
-    swap(swapTx as any)
-  }
-
-  const handleExecute = () => {
-    if (needsApproval()) {
-      handleApprove()
-    } else {
-      handleSwap()
-    }
-  }
 
   const isLoading = isApproving || isSwapping
   const canSwap = isConnected && amount && Number(amount) > 0 && chain?.id === chainId && !isLoading && selectedDex
