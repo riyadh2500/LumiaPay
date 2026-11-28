@@ -304,9 +304,31 @@ export default function SwapAggregator() {
         </div>
       ) : (
         <div className="card" style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: 800, margin: 0 }}>Swap Tokens</h2>
-            <ConnectButton showBalance={false} chainStatus="icon" accountStatus="avatar" />
+          <div style={{ 
+            marginBottom: '24px',
+            paddingBottom: '16px',
+            borderBottom: '1px solid var(--line)',
+          }}>
+            <div style={{ 
+              fontSize: '13px', 
+              fontWeight: 800,
+              color: 'var(--muted)',
+              letterSpacing: '0.5px',
+              marginBottom: '4px',
+              textTransform: 'uppercase'
+            }}>
+              Swap Tokens
+            </div>
+            <div style={{ 
+              display: 'flex', 
+              justifyContent: 'space-between', 
+              alignItems: 'center' 
+            }}>
+              <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                Get the best rate across {availableDexes.length} DEXes
+              </div>
+              <ConnectButton showBalance={false} chainStatus="icon" accountStatus="avatar" />
+            </div>
           </div>
 
           {/* Chain Selection */}
@@ -316,41 +338,74 @@ export default function SwapAggregator() {
             onChange={setChainId}
           />
 
-          {/* DEX Routers - Show below Best Price tab */}
-          {swapMode === 'best-price' && (
-            <div style={{
-              marginBottom: '16px',
-              padding: '12px',
-              borderRadius: '12px',
-              background: 'rgba(102, 126, 234, 0.05)',
-              border: '1px solid rgba(102, 126, 234, 0.2)',
+          {/* DEX Routers Display - Below Network, Above Tokens */}
+          <div style={{
+            marginBottom: '20px',
+            padding: '16px',
+            borderRadius: '16px',
+            background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.08), rgba(118, 75, 162, 0.08))',
+            border: '1px solid rgba(102, 126, 234, 0.2)',
+          }}>
+            <div style={{ 
+              fontSize: '11px', 
+              fontWeight: 800, 
+              color: '#667eea',
+              letterSpacing: '0.5px',
+              marginBottom: '12px',
+              textTransform: 'uppercase'
             }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', marginBottom: '8px' }}>
-                COMPARING {availableDexes.length} ROUTERS
-              </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {availableDexes.map(({ key, dex }) => (
-                  <div
-                    key={key}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      background: 'var(--surface)',
-                      border: '1px solid var(--line)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span style={{ fontSize: '16px' }}>{dex.logo}</span>
-                    <span>{dex.name}</span>
-                  </div>
-                ))}
-              </div>
+              Comparing {availableDexes.length} Routers
             </div>
-          )}
+            <div style={{ 
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gap: '10px',
+            }}>
+              {availableDexes.map(({ key, dex }) => (
+                <div
+                  key={key}
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    background: 'white',
+                    border: '1px solid rgba(102, 126, 234, 0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-2px)'
+                    e.currentTarget.style.boxShadow = '0 4px 8px rgba(102, 126, 234, 0.15)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.04)'
+                  }}
+                >
+                  <div style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #f5f7fa, #c3cfe2)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontSize: '16px',
+                  }}>
+                    {dex.logo}
+                  </div>
+                  <span style={{
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#1a1a1a',
+                  }}>
+                    {dex.name.replace(' V3', '').replace(' V2', '')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* Token In */}
           <TokenSelector
@@ -384,16 +439,52 @@ export default function SwapAggregator() {
           />
 
           {/* Amount */}
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>Amount</label>
+          <div style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <label style={{ 
+                fontSize: '11px', 
+                fontWeight: 700, 
+                color: 'var(--muted)', 
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px'
+              }}>
+                Amount
+              </label>
               {balance && Number(balance.formatted) > 0 && (
-                <button
-                  onClick={() => setAmount(balance.formatted)}
-                  style={{ fontSize: '10px', fontWeight: 800, color: 'var(--accent)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                >
-                  MAX
-                </button>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                    Balance: {Number(balance.formatted).toFixed(6)}
+                  </span>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    {[25, 50, 75, 100].map(percent => (
+                      <button
+                        key={percent}
+                        onClick={() => setAmount((Number(balance.formatted) * percent / 100).toFixed(6))}
+                        style={{
+                          padding: '4px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--line)',
+                          background: 'var(--canvas)',
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          color: '#667eea',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)'
+                          e.currentTarget.style.borderColor = '#667eea'
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = 'var(--canvas)'
+                          e.currentTarget.style.borderColor = 'var(--line)'
+                        }}
+                      >
+                        {percent === 100 ? 'MAX' : `${percent}%`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
             <input
@@ -403,82 +494,160 @@ export default function SwapAggregator() {
               placeholder="0.0"
               step="0.000001"
               style={{ 
-                width: '100%', padding: '12px 14px', borderRadius: '10px',
-                border: '1.5px solid var(--line)', background: 'var(--canvas)', fontSize: '14px'
+                width: '100%', 
+                padding: '16px 18px', 
+                borderRadius: '12px',
+                border: '1.5px solid var(--line)', 
+                background: 'var(--canvas)', 
+                fontSize: '18px',
+                fontWeight: 700,
+                transition: 'all 0.2s',
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = '#667eea'
+                e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)'
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = 'var(--line)'
+                e.target.style.boxShadow = 'none'
               }}
             />
           </div>
 
           {/* DEX Quotes */}
-          {amount && Number(amount) > 0 && (
-            <div style={{ marginBottom: '20px' }}>
+          {amount && Number(amount) > 0 && quotes.length > 0 && (
+            <div style={{ marginBottom: '24px' }}>
               <div style={{ 
                 fontSize: '11px', 
-                fontWeight: 700, 
+                fontWeight: 800, 
                 color: 'var(--muted)', 
                 textTransform: 'uppercase',
-                marginBottom: '10px',
+                letterSpacing: '0.5px',
+                marginBottom: '12px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px'
+                justifyContent: 'space-between'
               }}>
-                <TrendingUp size={12} />
-                {swapMode === 'best-price' ? 'Best Route (Auto-selected)' : 'Available Routes'}
-                {loadingQuotes && <Loader2 size={12} className="spin" />}
+                <span>{swapMode === 'best-price' ? 'Best Route Selected' : 'Available Routes'}</span>
+                {loadingQuotes && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Loader2 size={12} className="spin" />
+                    <span style={{ fontSize: '10px' }}>Updating...</span>
+                  </div>
+                )}
               </div>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {quotes.map((quote) => (
                   <button
                     key={quote.key}
                     onClick={() => setSelectedDex(quote.key)}
                     style={{
-                      padding: '12px 14px',
-                      borderRadius: '10px',
-                      border: `2px solid ${selectedDex === quote.key ? '#667eea' : 'var(--line)'}`,
+                      padding: '14px 16px',
+                      borderRadius: '12px',
+                      border: `2px solid ${
+                        selectedDex === quote.key 
+                          ? '#667eea' 
+                          : quote.isBest 
+                          ? 'rgba(102, 126, 234, 0.3)' 
+                          : 'var(--line)'
+                      }`,
                       background: quote.isBest 
-                        ? 'linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.05))' 
+                        ? 'linear-gradient(135deg, rgba(102, 126, 234, 0.12), rgba(118, 75, 162, 0.08))' 
                         : selectedDex === quote.key
                         ? 'rgba(102, 126, 234, 0.05)'
-                        : 'var(--canvas)',
+                        : 'white',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       transition: 'all 0.2s',
+                      position: 'relative',
+                      overflow: 'hidden',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (selectedDex !== quote.key) {
+                        e.currentTarget.style.transform = 'translateY(-2px)'
+                        e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.15)'
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)'
+                      e.currentTarget.style.boxShadow = 'none'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '20px' }}>{quote.logo}</span>
+                    {/* Left Side */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        background: 'linear-gradient(135deg, #f5f7fa, #c3cfe2)',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontSize: '20px',
+                      }}>
+                        {quote.logo}
+                      </div>
                       <div style={{ textAlign: 'left' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ 
+                          fontSize: '14px', 
+                          fontWeight: 800, 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          gap: '8px',
+                          marginBottom: '2px'
+                        }}>
                           {quote.name}
                           {quote.isBest && (
                             <span style={{ 
                               fontSize: '9px',
-                              fontWeight: 800,
-                              padding: '2px 6px',
-                              borderRadius: '4px',
+                              fontWeight: 900,
+                              padding: '3px 8px',
+                              borderRadius: '6px',
                               background: 'linear-gradient(135deg, #667eea, #764ba2)',
                               color: 'white',
+                              letterSpacing: '0.5px',
                             }}>
                               BEST
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: '10px', color: 'var(--muted)' }}>
-                          Impact: {quote.priceImpact.toFixed(2)}% • Gas: ~{quote.gasCost} ETH
+                        <div style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', gap: '10px' }}>
+                          <span>Impact: {quote.priceImpact.toFixed(2)}%</span>
+                          <span>•</span>
+                          <span>Gas: ~{quote.gasCost} ETH</span>
                         </div>
                       </div>
                     </div>
+                    
+                    {/* Right Side */}
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '14px', fontWeight: 800, color: quote.isBest ? '#667eea' : 'inherit' }}>
+                      <div style={{ 
+                        fontSize: '16px', 
+                        fontWeight: 800, 
+                        color: quote.isBest ? '#667eea' : 'inherit',
+                        marginBottom: '2px'
+                      }}>
                         {quote.estimatedOutput}
                       </div>
-                      <div style={{ fontSize: '10px', color: 'var(--muted)' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
                         {selectedTokenOut?.symbol}
                       </div>
                     </div>
+
+                    {/* Selection Indicator */}
+                    {selectedDex === quote.key && (
+                      <div style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: '4px',
+                        background: 'linear-gradient(to bottom, #667eea, #764ba2)',
+                        borderRadius: '12px 0 0 12px',
+                      }} />
+                    )}
                   </button>
                 ))}
               </div>
