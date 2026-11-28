@@ -8,12 +8,14 @@ import { sepolia, arbitrumSepolia, baseSepolia, optimismSepolia } from 'wagmi/ch
 import { getDEXConfig, getAvailableTokens, getEnabledDexes } from '@/lib/dex-config'
 import { ERC20_ABI, prepareApprovalTransaction, prepareSwapTransaction } from '@/lib/swap/uniswap-swap'
 import { parseUnits } from 'viem'
+import TokenSelector from './token-selector'
+import ChainSelector from './chain-selector'
 
 const CHAINS = [
-  { id: sepolia.id, name: 'Ethereum Sepolia', logo: '/chains/ethereum.png' },
-  { id: arbitrumSepolia.id, name: 'Arbitrum Sepolia', logo: '/chains/arbitrum.png' },
-  { id: baseSepolia.id, name: 'Base Sepolia', logo: '/chains/base.jpeg' },
-  { id: optimismSepolia.id, name: 'Optimism Sepolia', logo: '/chains/optimism.png' },
+  { id: sepolia.id, name: 'Ethereum', shortName: 'ETH', logo: '/chains/ethereum.png' },
+  { id: arbitrumSepolia.id, name: 'Arbitrum', shortName: 'ARB', logo: '/chains/arbitrum.png' },
+  { id: baseSepolia.id, name: 'Base', shortName: 'BASE', logo: '/chains/base.jpeg' },
+  { id: optimismSepolia.id, name: 'Optimism', shortName: 'OP', logo: '/chains/optimism.png' },
 ]
 
 type SwapMode = 'best-price' | 'any-token' | 'circle-swap'
@@ -308,45 +310,56 @@ export default function SwapAggregator() {
           </div>
 
           {/* Chain Selection */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>Network</label>
-            <select
-              value={chainId}
-              onChange={(e) => setChainId(Number(e.target.value))}
-              style={{ 
-                width: '100%', padding: '12px 14px', borderRadius: '10px',
-                border: '1.5px solid var(--line)', background: 'var(--canvas)',
-                fontSize: '14px', fontWeight: 700, cursor: 'pointer'
-              }}
-            >
-              {CHAINS.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </div>
+          <ChainSelector
+            chains={CHAINS}
+            selected={chainId}
+            onChange={setChainId}
+          />
+
+          {/* DEX Routers - Show below Best Price tab */}
+          {swapMode === 'best-price' && (
+            <div style={{
+              marginBottom: '16px',
+              padding: '12px',
+              borderRadius: '12px',
+              background: 'rgba(102, 126, 234, 0.05)',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
+            }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', marginBottom: '8px' }}>
+                COMPARING {availableDexes.length} ROUTERS
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {availableDexes.map(({ key, dex }) => (
+                  <div
+                    key={key}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      background: 'var(--surface)',
+                      border: '1px solid var(--line)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span style={{ fontSize: '16px' }}>{dex.logo}</span>
+                    <span>{dex.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Token In */}
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>From</label>
-            <select
-              value={tokenIn}
-              onChange={(e) => setTokenIn(e.target.value)}
-              style={{ 
-                width: '100%', padding: '12px 14px', borderRadius: '10px',
-                border: '1.5px solid var(--line)', background: 'var(--canvas)',
-                fontSize: '14px', fontWeight: 700, cursor: 'pointer'
-              }}
-            >
-              {availableTokens.filter(t => t.address !== tokenOut).map(token => (
-                <option key={token.address} value={token.address}>{token.symbol}</option>
-              ))}
-            </select>
-            {balance && (
-              <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>
-                Balance: {Number(balance.formatted).toFixed(6)} {selectedTokenIn?.symbol}
-              </div>
-            )}
-          </div>
+          <TokenSelector
+            tokens={availableTokens.filter(t => t.address !== tokenOut)}
+            selected={tokenIn}
+            onChange={setTokenIn}
+            label="Sell"
+            balance={balance ? `${Number(balance.formatted).toFixed(6)} ${selectedTokenIn?.symbol}` : undefined}
+          />
 
           {/* Swap Arrow */}
           <div style={{ display: 'flex', justifyContent: 'center', margin: '8px 0' }}>
@@ -363,22 +376,12 @@ export default function SwapAggregator() {
           </div>
 
           {/* Token Out */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', marginBottom: '6px', display: 'block' }}>To</label>
-            <select
-              value={tokenOut}
-              onChange={(e) => setTokenOut(e.target.value)}
-              style={{ 
-                width: '100%', padding: '12px 14px', borderRadius: '10px',
-                border: '1.5px solid var(--line)', background: 'var(--canvas)',
-                fontSize: '14px', fontWeight: 700, cursor: 'pointer'
-              }}
-            >
-              {availableTokens.filter(t => t.address !== tokenIn).map(token => (
-                <option key={token.address} value={token.address}>{token.symbol}</option>
-              ))}
-            </select>
-          </div>
+          <TokenSelector
+            tokens={availableTokens.filter(t => t.address !== tokenIn)}
+            selected={tokenOut}
+            onChange={setTokenOut}
+            label="Receive"
+          />
 
           {/* Amount */}
           <div style={{ marginBottom: '20px' }}>
