@@ -1,7 +1,7 @@
 import { requireUser } from '@/components/require-user';
 import AppShell from '@/components/app-shell';
 import { ArrowDownUp } from 'lucide-react';
-import DEXSwap from '@/components/dex-swap';
+import SwapAggregator from '@/components/swap-aggregator';
 import { SwapWalletProvider } from '@/components/swap-wallet-provider';
 
 export const metadata = { title: 'Swap — LumiaPay' };
@@ -13,16 +13,16 @@ export default async function SwapPage() {
     <AppShell email={user.email}>
       <div>
         <span className="eyebrow">
-          <ArrowDownUp size={13} /> Swap
+          <ArrowDownUp size={13} /> Swap Aggregator
         </span>
-        <h1 className="heading">Multi-DEX Swap</h1>
+        <h1 className="heading">Best Price Routing</h1>
         <p className="subheading">
-          Swap tokens on testnet using Uniswap, PancakeSwap, SushiSwap & more. Connect any EVM wallet.
+          Compare rates across Uniswap, PancakeSwap, SushiSwap & more. Automatically get the best price.
         </p>
       </div>
 
       <SwapWalletProvider>
-        <DEXSwap />
+        <SwapAggregator />
       </SwapWalletProvider>
     </AppShell>
   );

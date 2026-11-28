@@ -28,6 +28,8 @@ export interface ChainDEXConfig {
     sushiswap?: DEXRouter
     curve?: DEXRouter
     oneinch?: DEXRouter
+    lifi?: DEXRouter
+    cctp?: DEXRouter
   }
   tokens: TokenInfo[]
 }
@@ -42,6 +44,12 @@ const PANCAKE_V3_QUOTER = '0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997' // Quoter
 
 // SushiSwap Router V2 (Legacy but widely deployed)
 const SUSHI_ROUTER = '0xd9e1cE17f2641f24aE83637ab66a2cca9C378B9F'
+
+// Circle CCTP Message Transmitter (Cross-chain stablecoin transfers)
+const CCTP_MESSAGE_TRANSMITTER = '0x7865fAfC2db2093669d92c0F33AeEF291086BEFD' // Sepolia
+
+// LiFi Diamond Router (Multi-chain aggregator)
+const LIFI_DIAMOND = '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE' // Multi-chain
 
 export const DEX_CONFIGS: Record<number, ChainDEXConfig> = {
   // Ethereum Sepolia
@@ -68,6 +76,18 @@ export const DEX_CONFIGS: Record<number, ChainDEXConfig> = {
         router: SUSHI_ROUTER,
         enabled: true,
         logo: '🍣',
+      },
+      lifi: {
+        name: 'LiFi',
+        router: LIFI_DIAMOND,
+        enabled: true,
+        logo: '⚡',
+      },
+      cctp: {
+        name: 'Circle CCTP',
+        router: CCTP_MESSAGE_TRANSMITTER,
+        enabled: true,
+        logo: '🔵',
       },
     },
     tokens: [
