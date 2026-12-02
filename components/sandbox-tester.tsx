@@ -584,7 +584,7 @@ export default function SandboxTester() {
                       {formatTime(entry.timestamp)}
                     </span>
                   </div>
-                  {entry.data && (
+                  {entry.data != null && (
                     <pre style={{ background: '#0f1117', color: '#e2e8f0', padding: '10px 14px', borderRadius: '8px', fontSize: '11px', fontFamily: 'DM Mono', overflowX: 'auto', maxHeight: '160px', overflowY: 'auto', margin: 0 }}>
                       {JSON.stringify(entry.data, null, 2)}
                     </pre>
