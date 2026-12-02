@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { BarChart2, Plus, CreditCard, Settings, LogOut, Code2, Key, Webhook, FileText, TrendingUp, BookOpen, TestTube, ArrowDownUp } from 'lucide-react';
+import { BarChart2, Plus, CreditCard, Settings, LogOut, Code2, Key, Webhook, FileText, TrendingUp, BookOpen, TestTube } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 export default function Sidebar() {
@@ -35,7 +35,6 @@ export default function Sidebar() {
     pathname === '/payments' ||
     (pathname.startsWith('/pay/') && !pathname.startsWith('/payments/new'));
   const newActive = pathname === '/payments/new';
-  const swapActive = pathname === '/swap';
   const settingsActive = pathname === '/settings';
   
   // Developer section active states
@@ -71,13 +70,7 @@ export default function Sidebar() {
           Portfolio
         </Link>
 
-        {/* 4 — Swap */}
-        <Link href="/swap" className={`nav-link${swapActive ? ' active' : ''}`}>
-          <ArrowDownUp size={16} />
-          Swap
-        </Link>
-
-        {/* 5 — Settings */}
+        {/* 4 — Settings */}
         <Link href="/settings" className={`nav-link${settingsActive ? ' active' : ''}`}>
           <Settings size={16} />
           Settings
@@ -159,3 +152,4 @@ export default function Sidebar() {
     </nav>
   );
 }
+

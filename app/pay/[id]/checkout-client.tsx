@@ -249,13 +249,37 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
             <div className="details">
               <div>
                 <span>Network</span>
-                <b style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <img
-                    src="/chains/arc.webp"
-                    alt={currentChain.name}
-                    style={{ width: '16px', height: '16px', borderRadius: '50%', objectFit: 'cover' }}
-                  />
-                  {currentChain.name}
+                <b style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                  {[
+                    { name: 'Arc Testnet', logo: '/chains/arc.webp',      usdc: true,  eurc: true  },
+                    { name: 'Ethereum',    logo: '/chains/ethereum.png',  usdc: true,  eurc: true  },
+                    { name: 'Arbitrum',    logo: '/chains/arbitrum.png',  usdc: true,  eurc: false },
+                    { name: 'Base',        logo: '/chains/base.png',      usdc: true,  eurc: true  },
+                    { name: 'Optimism',    logo: '/chains/optimism.png',  usdc: true,  eurc: false },
+                    { name: 'Polygon',     logo: '/chains/polygon.png',   usdc: true,  eurc: false },
+                    { name: 'Avalanche',   logo: '/chains/avalanche.png', usdc: true,  eurc: true  },
+                    { name: 'Monad',       logo: '/chains/monad.png',     usdc: true,  eurc: false },
+                    { name: 'Aptos',       logo: '/chains/aptos.png',     usdc: true,  eurc: false },
+                  ]
+                  .filter(chain => initial.currency === 'EURC' ? chain.eurc : chain.usdc)
+                  .map((chain) => (
+                    <img
+                      key={chain.name}
+                      src={chain.logo}
+                      alt={chain.name}
+                      title={chain.name}
+                      style={{
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        opacity: 1,
+                        border: chain.name === 'Arc Testnet'
+                          ? '2px solid var(--accent, #c8ff70)'
+                          : '1.5px solid #e5e7eb',
+                      }}
+                    />
+                  ))}
                 </b>
               </div>
               <div>
@@ -290,10 +314,9 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
               </button>
               <ol>
                 <li><span>1</span>Open your wallet (MetaMask, Rabby, Rainbow, etc.)</li>
-                <li><span>2</span>Make sure you are on <strong>{currentChain.name}</strong> (Chain ID: {currentChain.chainId}) — use the button above to add it instantly.</li>
-                <li><span>3</span>Scan the QR code or paste the wallet address above.</li>
-                <li><span>4</span>Send exactly <strong>{initial.amount} {initial.currency}</strong>.</li>
-                <li><span>5</span>This page updates automatically once the transaction confirms.</li>
+                <li><span>2</span>Scan the QR code or paste the wallet address above.</li>
+                <li><span>3</span>Send exactly <strong>{initial.amount} {initial.currency}</strong>.</li>
+                <li><span>4</span>This page updates automatically once the transaction confirms.</li>
               </ol>
             </div>
           </div>
