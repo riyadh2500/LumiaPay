@@ -1,0 +1,9 @@
+*.md
+!README.md
+.git
+.env.local
+.env*.local
+scripts/
+supabase/migrations/
+public/payment-logos/
+*.sql
