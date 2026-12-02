@@ -1,12 +1,7 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/monitor-payments",
-      "schedule": "*/5 * * * *"
-    },
-    {
-      "path": "/api/cron/process-webhooks",
-      "schedule": "*/5 * * * *"
-    }
-  ]
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "regions": ["iad1"]
 }
