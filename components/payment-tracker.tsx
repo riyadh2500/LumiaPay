@@ -6,6 +6,8 @@ import { CheckCircle, Clock, Loader2, Zap } from 'lucide-react'
 interface PaymentTrackerProps {
   paymentId: string
   currentStatus: string
+  chainName?: string
+  chainLogo?: string
   onStatusChange?: (status: string, txHash?: string) => void
 }
 
@@ -16,11 +18,11 @@ interface StatusStep {
   completed: boolean
 }
 
-export default function PaymentTracker({ paymentId, currentStatus, onStatusChange }: PaymentTrackerProps) {
+export default function PaymentTracker({ paymentId, currentStatus, chainName = 'Arc', chainLogo = '⬡', onStatusChange }: PaymentTrackerProps) {
   const [steps, setSteps] = useState<StatusStep[]>([
     { key: 'created', label: 'Payment created', completed: true },
     { key: 'detecting', label: 'Detecting transaction', completed: false },
-    { key: 'verifying', label: 'Verifying on Arc', completed: false },
+    { key: 'verifying', label: `Verifying on ${chainName}`, completed: false },
     { key: 'paid', label: 'Payment confirmed', completed: false },
   ])
   const [startTime] = useState(Date.now())
@@ -88,12 +90,13 @@ export default function PaymentTracker({ paymentId, currentStatus, onStatusChang
           color: '#1d5c3a',
           display: 'grid',
           placeItems: 'center',
+          fontSize: '18px'
         }}>
-          ⬡
+          {chainLogo}
         </div>
         <div>
           <div style={{ fontSize: '13px', fontWeight: 800, color: '#1d5c3a', letterSpacing: '-0.3px' }}>
-            Arc Network Payment
+            {chainName} Network Payment
           </div>
           <div style={{ fontSize: '11px', color: '#15803d', fontWeight: 500 }}>
             {isTracking ? 'Processing in real-time...' : 'Settlement complete'}

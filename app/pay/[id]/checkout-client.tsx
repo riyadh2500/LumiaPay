@@ -18,10 +18,12 @@ interface Payment {
   status: string;
   expires_at: string;
   tx_hash?: string;
+  chain_id?: string;
   metadata?: {
     multi_chain?: boolean;
     supported_chains?: string[];
     verified_chain?: string;
+    chain_id?: string;
   };
 }
 
@@ -30,8 +32,8 @@ interface CheckoutClientProps {
   merchantName: string;
 }
 
-// One-click Add Arc Testnet to MetaMask / any EIP-1193 wallet
-async function addArcToWallet() {
+// One-click Add selected chain to MetaMask / any EIP-1193 wallet
+async function addChainToWallet(chainConfig: any) {
   const { ethereum } = window as any;
   if (!ethereum) {
     alert('No wallet detected. Please install MetaMask.');
@@ -41,15 +43,15 @@ async function addArcToWallet() {
     await ethereum.request({
       method: 'wallet_addEthereumChain',
       params: [{
-        chainId: '0x4cef52',          // 5042002 in hex
-        chainName: 'Arc Testnet',
-        nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
-        rpcUrls: ['https://rpc.testnet.arc.io'],
-        blockExplorerUrls: ['https://explorer.testnet.arc.io'],
+        chainId: `0x${chainConfig.chainId.toString(16)}`,
+        chainName: chainConfig.name,
+        nativeCurrency: chainConfig.nativeCurrency,
+        rpcUrls: [chainConfig.rpcUrl],
+        blockExplorerUrls: [chainConfig.explorerUrl],
       }],
     });
   } catch (err: any) {
-    console.error('Failed to add Arc network:', err);
+    console.error('Failed to add network:', err);
   }
 }
 
@@ -86,8 +88,9 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
   const [amountCopied, setAmountCopied] = useState(false);
   const { secondsLeft, formatted: countdown } = useCountdown(initial.expires_at);
 
-  // Always Arc Testnet for EVM payments
-  const currentChain = CHAINS['arc-testnet'];
+  // Get the selected chain from payment metadata or default to Arc Testnet
+  const selectedChainId = (initial.metadata?.chain_id || initial.chain_id || 'arc-testnet') as string;
+  const currentChain = CHAINS[selectedChainId as keyof typeof CHAINS] || CHAINS['arc-testnet'];
 
   const isPending = status === 'pending' || status === 'detecting';
 
@@ -95,6 +98,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
     symbol: initial.currency as TokenSymbol,
     recipientAddress: initial.wallet_address,
     amount: initial.amount,
+    chainId: selectedChainId,
   });
 
   const poll = useCallback(async () => {
@@ -155,6 +159,15 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
           <PaymentTracker
             paymentId={initial.id}
             currentStatus={status}
+            chainName={currentChain.shortName}
+            chainLogo={currentChain.logo.includes('arc') ? '⬡' : 
+                       currentChain.logo.includes('ethereum') ? '⟠' :
+                       currentChain.logo.includes('arbitrum') ? '◈' :
+                       currentChain.logo.includes('base') ? '⬟' :
+                       currentChain.logo.includes('optimism') ? '⬥' :
+                       currentChain.logo.includes('polygon') ? '⬠' :
+                       currentChain.logo.includes('avalanche') ? '▲' :
+                       currentChain.logo.includes('monad') ? '◇' : '⬡'}
           />
           <div className="result-icon success">
             <CheckCircle size={28} />
@@ -198,6 +211,15 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
           <PaymentTracker 
             paymentId={initial.id}
             currentStatus={status}
+            chainName={currentChain.shortName}
+            chainLogo={currentChain.logo.includes('arc') ? '⬡' : 
+                       currentChain.logo.includes('ethereum') ? '⟠' :
+                       currentChain.logo.includes('arbitrum') ? '◈' :
+                       currentChain.logo.includes('base') ? '⬟' :
+                       currentChain.logo.includes('optimism') ? '⬥' :
+                       currentChain.logo.includes('polygon') ? '⬠' :
+                       currentChain.logo.includes('avalanche') ? '▲' :
+                       currentChain.logo.includes('monad') ? '◇' : '⬡'}
             onStatusChange={(newStatus, hash) => {
               setStatus(newStatus)
               if (hash) setTxHash(hash)
@@ -249,37 +271,26 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
             <div className="details">
               <div>
                 <span>Network</span>
-                <b style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                  {[
-                    { name: 'Arc Testnet', logo: '/chains/arc.webp',      usdc: true,  eurc: true  },
-                    { name: 'Ethereum',    logo: '/chains/ethereum.png',  usdc: true,  eurc: true  },
-                    { name: 'Arbitrum',    logo: '/chains/arbitrum.png',  usdc: true,  eurc: false },
-                    { name: 'Base',        logo: '/chains/base.png',      usdc: true,  eurc: true  },
-                    { name: 'Optimism',    logo: '/chains/optimism.png',  usdc: true,  eurc: false },
-                    { name: 'Polygon',     logo: '/chains/polygon.png',   usdc: true,  eurc: false },
-                    { name: 'Avalanche',   logo: '/chains/avalanche.png', usdc: true,  eurc: true  },
-                    { name: 'Monad',       logo: '/chains/monad.png',     usdc: true,  eurc: false },
-                    { name: 'Aptos',       logo: '/chains/aptos.png',     usdc: true,  eurc: false },
-                  ]
-                  .filter(chain => initial.currency === 'EURC' ? chain.eurc : chain.usdc)
-                  .map((chain) => (
-                    <img
-                      key={chain.name}
-                      src={chain.logo}
-                      alt={chain.name}
-                      title={chain.name}
-                      style={{
-                        width: '22px',
-                        height: '22px',
-                        borderRadius: '50%',
-                        objectFit: 'cover',
-                        opacity: 1,
-                        border: chain.name === 'Arc Testnet'
-                          ? '2px solid var(--accent, #c8ff70)'
-                          : '1.5px solid #e5e7eb',
-                      }}
-                    />
-                  ))}
+                <b style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <img
+                    src={`/chains/${selectedChainId === 'arc-testnet' ? 'arc.webp' : 
+                           selectedChainId === 'eth-sepolia' ? 'ethereum.png' :
+                           selectedChainId === 'arb-sepolia' ? 'arbitrum.png' :
+                           selectedChainId === 'base-sepolia' ? 'base.jpeg' :
+                           selectedChainId === 'op-sepolia' ? 'optimism.png' :
+                           selectedChainId === 'matic-amoy' ? 'polygon.png' :
+                           selectedChainId === 'avax-fuji' ? 'avalanche.png' :
+                           selectedChainId === 'monad-testnet' ? 'monad.png' : 'arc.webp'}`}
+                    alt={currentChain.name}
+                    style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      border: '2px solid var(--accent, #c8ff70)',
+                    }}
+                  />
+                  {currentChain.name}
                 </b>
               </div>
               <div>
@@ -299,7 +310,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
               <h5>How to pay</h5>
 
               <button
-                onClick={addArcToWallet}
+                onClick={() => addChainToWallet(currentChain)}
                 type="button"
                 style={{
                   display: 'flex', alignItems: 'center', gap: '8px',
@@ -310,13 +321,14 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
                 }}
               >
                 <PlusCircle size={15} />
-                Add Arc Testnet to MetaMask (one click)
+                Add {currentChain.shortName} to MetaMask (one click)
               </button>
               <ol>
                 <li><span>1</span>Open your wallet (MetaMask, Rabby, Rainbow, etc.)</li>
-                <li><span>2</span>Scan the QR code or paste the wallet address above.</li>
-                <li><span>3</span>Send exactly <strong>{initial.amount} {initial.currency}</strong>.</li>
-                <li><span>4</span>This page updates automatically once the transaction confirms.</li>
+                <li><span>2</span>Switch to <strong>{currentChain.name}</strong> network.</li>
+                <li><span>3</span>Scan the QR code or paste the wallet address above.</li>
+                <li><span>4</span>Send exactly <strong>{initial.amount} {initial.currency}</strong>.</li>
+                <li><span>5</span>This page updates automatically once the transaction confirms.</li>
               </ol>
             </div>
           </div>
