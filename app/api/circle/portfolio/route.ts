@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { circleClient } from '@/lib/circle/client';
+import { getCircleClient } from '@/lib/circle/client';
 
 /**
  * All Circle Wallet supported chains
@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const circleClient = getCircleClient();
 
     // Get user token
     const tokenRes = await circleClient.createUserToken({ userId: user.id });
@@ -99,3 +101,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch portfolio' }, { status: 500 })
   }
 }
+
+
+

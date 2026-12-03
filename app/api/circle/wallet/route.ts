@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { circleClient, ARC_BLOCKCHAIN } from '@/lib/circle/client';
+import { getCircleClient, ARC_BLOCKCHAIN } from '@/lib/circle/client';
 
 /**
  * GET /api/circle/wallet
@@ -11,6 +11,8 @@ export async function GET(req: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const circleClient = getCircleClient();
 
     const userId = user.id;
 
@@ -79,3 +81,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch wallet' }, { status: 500 });
   }
 }
+
+
+
