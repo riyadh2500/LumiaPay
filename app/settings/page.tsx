@@ -17,7 +17,7 @@ export default async function SettingsPage() {
         </span>
         <h1 className="heading">Account settings</h1>
         <p className="subheading">
-          Configure your business name. Your Circle Wallet address is used automatically for payments.
+          Configure your business name and payment wallet address.
         </p>
       </div>
 

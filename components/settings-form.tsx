@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState, useEffect } from 'react';
-import { Save, CheckCircle, Wallet, RefreshCw, AlertCircle } from 'lucide-react';
+import { Save, CheckCircle, Wallet } from 'lucide-react';
 
 interface MerchantProfile {
   business_name: string;
@@ -13,7 +13,6 @@ export default function SettingsForm() {
   const [walletAddress, setWalletAddress] = useState('');
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
-  const [walletLoading, setWalletLoading] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
@@ -28,49 +27,7 @@ export default function SettingsForm() {
       })
       .catch(() => {})
       .finally(() => setFetching(false));
-
-    const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true';
-    if (!isDisconnected) loadCircleWallet();
-
-    function onConnect() { loadCircleWallet(); }
-    function onDisconnect() {
-      setWalletAddress('');
-      fetch('/api/merchant', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ business_name: businessName || 'My Store', wallet_address: '' }),
-      }).catch(() => {});
-    }
-
-    window.addEventListener('circle_wallet_connected', onConnect);
-    window.addEventListener('circle_wallet_disconnected', onDisconnect);
-    return () => {
-      window.removeEventListener('circle_wallet_connected', onConnect);
-      window.removeEventListener('circle_wallet_disconnected', onDisconnect);
-    };
   }, []);
-
-  async function loadCircleWallet() {
-    const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true';
-    if (isDisconnected) return;
-    setWalletLoading(true);
-    try {
-      const res = await fetch('/api/circle/wallet');
-      const data = await res.json();
-      if (data.wallet?.address) {
-        setWalletAddress(data.wallet.address);
-        await fetch('/api/merchant', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            business_name: businessName || 'My Store',
-            wallet_address: data.wallet.address,
-          }),
-        });
-      }
-    } catch {}
-    finally { setWalletLoading(false); }
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -125,36 +82,26 @@ export default function SettingsForm() {
       <div className="field">
         <label htmlFor="wallet_address" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Wallet size={13} />
-          Circle Wallet Address
-          <button
-            type="button" onClick={loadCircleWallet}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: '0 4px', display: 'flex', alignItems: 'center' }}
-            title="Refresh from Circle Wallet"
-          >
-            <RefreshCw size={12} style={{ animation: walletLoading ? 'spin 1s linear infinite' : 'none' }} />
-          </button>
+          Payment Wallet Address
         </label>
 
-        {walletAddress ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', background: 'var(--canvas)', borderRadius: '11px', border: '1.5px solid #bbf7d0' }}>
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
-            <span style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: 'var(--ink)', flex: 1, wordBreak: 'break-all' }}>
-              {walletAddress}
-            </span>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 14px', background: 'var(--canvas)', borderRadius: '11px', border: '1.5px solid var(--line)', color: 'var(--muted)', fontSize: 13 }}>
-            <AlertCircle size={14} />
-            {walletLoading ? 'Loading Circle Wallet...' : 'No Circle Wallet connected. Connect from the top bar.'}
-          </div>
-        )}
-        <span className="hint">Used for all EVM chains: Arc, Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Monad.</span>
+        <input
+          id="wallet_address"
+          type="text"
+          placeholder="0x742d35Cc6634C0532925a3b844..."
+          value={walletAddress}
+          onChange={e => setWalletAddress(e.target.value)}
+          pattern="^0x[a-fA-F0-9]{40}$"
+          title="Enter a valid Ethereum address (0x...)"
+        />
+        
+        <span className="hint">Your wallet address where customers will send payments. Used for all EVM chains: Arc, Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Monad.</span>
       </div>
 
       {/* Save */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <button type="submit" className="button" disabled={loading || !walletAddress} style={{ minWidth: 160 }}>
-          {loading ? 'Saving…' : <><Save size={14} /> Save business name</>}
+        <button type="submit" className="button" disabled={loading} style={{ minWidth: 160 }}>
+          {loading ? 'Saving…' : <><Save size={14} /> Save settings</>}
         </button>
         {walletAddress && (
           <span className="wallet-chip">
