@@ -65,7 +65,8 @@ export async function createPaymentIntent(
       currency: validated.currency,
       wallet_address: validated.wallet_address,
       payment_address: validated.wallet_address, // Same as wallet_address for recipient
-      network: 'arc-testnet',
+      chain_id: validated.chain_id || 'arc-testnet',
+      network: validated.chain_id || 'arc-testnet',
       status: 'pending',
       expires_at: expiresAt,
       metadata: input.metadata ?? {},

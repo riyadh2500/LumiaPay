@@ -4,32 +4,47 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { TOKEN_LIST } from '@/lib/tokens'
 import { Plus, Wallet, AlertCircle } from 'lucide-react'
+import { CHAINS, ChainId } from '@/lib/chains/config'
 
-// Chains that support EURC
-const EURC_CHAINS = [
-  { name: 'Arc',       logo: '/chains/arc.webp'      },
-  { name: 'Ethereum',  logo: '/chains/ethereum.png'  },
-  { name: 'Base',      logo: '/chains/base.jpeg'     },
-  { name: 'Avalanche', logo: '/chains/avalanche.png' },
-]
-
-// Chains that do NOT support EURC
-const EURC_UNSUPPORTED = [
-  { name: 'Arbitrum', logo: '/chains/arbitrum.png' },
-  { name: 'Optimism', logo: '/chains/optimism.png' },
-  { name: 'Polygon',  logo: '/chains/polygon.png'  },
-  { name: 'Monad',    logo: '/chains/monad.png'    },
-]
+// All supported chains with their token support
+const SUPPORTED_CHAINS = [
+  { id: 'arc-testnet',    name: 'Arc Testnet',      logo: '/chains/arc.webp',      usdc: true,  eurc: true  },
+  { id: 'eth-sepolia',    name: 'Ethereum Sepolia', logo: '/chains/ethereum.png',  usdc: true,  eurc: true  },
+  { id: 'arb-sepolia',    name: 'Arbitrum Sepolia', logo: '/chains/arbitrum.png',  usdc: true,  eurc: false },
+  { id: 'base-sepolia',   name: 'Base Sepolia',     logo: '/chains/base.jpeg',     usdc: true,  eurc: true  },
+  { id: 'op-sepolia',     name: 'Optimism Sepolia', logo: '/chains/optimism.png',  usdc: true,  eurc: false },
+  { id: 'matic-amoy',     name: 'Polygon Amoy',     logo: '/chains/polygon.png',   usdc: true,  eurc: false },
+  { id: 'avax-fuji',      name: 'Avalanche Fuji',   logo: '/chains/avalanche.png', usdc: true,  eurc: true  },
+  { id: 'monad-testnet',  name: 'Monad Testnet',    logo: '/chains/monad.png',     usdc: true,  eurc: false },
+] as const
 
 export default function NewPaymentForm() {
   const router = useRouter()
   const [label, setLabel] = useState('')
   const [amount, setAmount] = useState('')
+  const [chainId, setChainId] = useState<string>('arc-testnet')
   const [currency, setCurrency] = useState('USDC')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [walletAddress, setWalletAddress] = useState('')
   const [walletLoading, setWalletLoading] = useState(true)
+
+  // Get available tokens for selected chain
+  const selectedChain = SUPPORTED_CHAINS.find(c => c.id === chainId)
+  const availableTokens = selectedChain
+    ? TOKEN_LIST.filter(t => {
+        if (t.symbol === 'USDC') return selectedChain.usdc
+        if (t.symbol === 'EURC') return selectedChain.eurc
+        return false
+      })
+    : TOKEN_LIST
+
+  // Auto-switch to USDC if EURC not supported on selected chain
+  useEffect(() => {
+    if (currency === 'EURC' && selectedChain && !selectedChain.eurc) {
+      setCurrency('USDC')
+    }
+  }, [chainId, currency, selectedChain])
 
   useEffect(() => {
     const isDisconnected = localStorage.getItem('circle_wallet_disconnected') === 'true'
@@ -65,7 +80,7 @@ export default function NewPaymentForm() {
       const res = await fetch('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, amount, currency }),
+        body: JSON.stringify({ label, amount, currency, chain_id: chainId }),
       })
       const data = await res.json()
       if (!res.ok) { setError(data.error ?? 'Something went wrong.'); setLoading(false); return }
@@ -129,39 +144,60 @@ export default function NewPaymentForm() {
         </div>
 
         <div className="field">
+          <label htmlFor="chain">Blockchain Network</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {selectedChain && (
+              <div style={{ 
+                width: '32px', 
+                height: '32px', 
+                borderRadius: '50%',
+                overflow: 'hidden',
+                border: '2px solid var(--line)',
+                flexShrink: 0,
+                background: '#f1f5f9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img 
+                  src={selectedChain.logo} 
+                  alt={selectedChain.name}
+                  style={{ 
+                    width: '100%', 
+                    height: '100%', 
+                    objectFit: 'cover'
+                  }}
+                />
+              </div>
+            )}
+            <select 
+              id="chain" 
+              value={chainId} 
+              onChange={e => setChainId(e.target.value)}
+              style={{ flex: 1 }}
+            >
+              {SUPPORTED_CHAINS.map(chain => (
+                <option key={chain.id} value={chain.id}>
+                  {chain.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="hint">Customer will pay on this network.</span>
+        </div>
+
+        <div className="field">
           <label htmlFor="currency">Token</label>
           <select id="currency" value={currency} onChange={e => setCurrency(e.target.value)}>
-            {TOKEN_LIST.map(t => (
+            {availableTokens.map(t => (
               <option key={t.symbol} value={t.symbol}>{t.symbol} — {t.name}</option>
             ))}
           </select>
-
-          {/* EURC supported chains info — only show when EURC selected */}
-          {currency === 'EURC' && (
-            <div style={{ marginTop: '12px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#16a34a', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                ✓ EURC supported on
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
-                {EURC_CHAINS.map(c => (
-                  <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '20px', border: '1.5px solid #bbf7d0', background: '#f0fdf4', fontSize: '12px', fontWeight: 600, color: '#15803d' }}>
-                    <img src={c.logo} alt={c.name} style={{ width: '15px', height: '15px', borderRadius: '50%', objectFit: 'cover' }} />
-                    {c.name}
-                  </div>
-                ))}
-              </div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                ✗ EURC not supported on
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {EURC_UNSUPPORTED.map(c => (
-                  <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '20px', border: '1.5px solid var(--line)', background: 'var(--canvas)', fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
-                    <img src={c.logo} alt={c.name} style={{ width: '15px', height: '15px', borderRadius: '50%', objectFit: 'cover', opacity: 0.5 }} />
-                    {c.name}
-                  </div>
-                ))}
-              </div>
-            </div>
+          {selectedChain && !selectedChain.eurc && currency === 'USDC' && (
+            <span className="hint" style={{ color: 'var(--muted)' }}>
+              ℹ️ {selectedChain.name} supports USDC only
+            </span>
           )}
         </div>
       </div>

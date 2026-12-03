@@ -62,6 +62,7 @@ export interface CreatePaymentIntentInput {
   amount: string;
   currency: TokenSymbol;
   wallet_address: string;
+  chain_id?: string; // Selected blockchain network
   ttl_seconds?: number; // Optional custom expiry, defaults to config
   metadata?: Record<string, any>;
 }

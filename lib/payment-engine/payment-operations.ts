@@ -25,6 +25,7 @@ export interface CreatePaymentInput {
   amount: string;
   currency: TokenSymbol;
   walletAddress: string;
+  chainId?: string; // Selected blockchain network
   metadata?: Record<string, unknown>;
   /** Optional: links payment to a developer application */
   applicationId?: string;
@@ -68,6 +69,7 @@ export async function createPayment(
     amount: input.amount,
     currency: input.currency,
     wallet_address: input.walletAddress,
+    chain_id: input.chainId || 'arc-testnet',
     ttl_seconds: input.ttlSeconds || 1800, // 30 minutes default
     metadata: input.metadata,
   };

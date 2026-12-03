@@ -43,6 +43,7 @@ const CreatePaymentSchema = z.object({
   label: z.string().min(1).max(200),
   amount: z.string().regex(/^\d+(\.\d+)?$/, 'Amount must be a positive number'),
   currency: z.enum(VALID_SYMBOLS as [string, ...string[]]),
+  chain_id: z.string().optional().default('arc-testnet'),
   wallet_type: z.enum(['evm']).optional().default('evm'),
 });
 
@@ -87,6 +88,7 @@ export async function POST(request: NextRequest) {
       amount: parsed.data.amount,
       currency: parsed.data.currency as 'USDC' | 'EURC',
       wallet_address: walletAddress,
+      chain_id: parsed.data.chain_id,
       ttl_seconds: 15 * 60,
       metadata: { wallet_type: parsed.data.wallet_type },
     });

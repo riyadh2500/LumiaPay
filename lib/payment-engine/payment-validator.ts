@@ -236,6 +236,7 @@ export interface ValidatedPaymentInput {
   amount: string;
   currency: TokenSymbol;
   wallet_address: string;
+  chain_id?: string;
   ttl_seconds: number;
 }
 
@@ -248,6 +249,7 @@ export function validatePaymentIntentInput(input: {
   amount: string;
   currency: string;
   wallet_address: string;
+  chain_id?: string;
   ttl_seconds?: number;
 }): ValidatedPaymentInput {
   // Validate user ID
@@ -265,6 +267,9 @@ export function validatePaymentIntentInput(input: {
   // Validate wallet address
   validateAddress(input.wallet_address);
 
+  // Validate chain_id (optional, defaults to arc-testnet)
+  const chain_id = input.chain_id || 'arc-testnet';
+
   // Validate TTL
   const ttl_seconds = validateTTL(input.ttl_seconds);
 
@@ -274,6 +279,7 @@ export function validatePaymentIntentInput(input: {
     amount: input.amount,
     currency,
     wallet_address: input.wallet_address.toLowerCase(),
+    chain_id,
     ttl_seconds,
   };
 }
