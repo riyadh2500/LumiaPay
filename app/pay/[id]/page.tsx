@@ -4,6 +4,10 @@ import CheckoutClient from './checkout-client';
 
 export const metadata = { title: 'Pay — LumiaPay' };
 
+// Disable caching to always fetch fresh payment data
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 type Props = { params: Promise<{ id: string }> };
 
 export default async function PayPage({ params }: Props) {

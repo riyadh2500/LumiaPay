@@ -89,7 +89,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
   const { secondsLeft, formatted: countdown } = useCountdown(initial.expires_at);
 
   // Get the selected chain from payment metadata or default to Arc Testnet
-  const selectedChainId = (initial.metadata?.chain_id || initial.chain_id || 'arc-testnet') as string;
+  const selectedChainId = (initial.chain_id || initial.metadata?.chain_id || 'arc-testnet') as string;
   const currentChain = CHAINS[selectedChainId as keyof typeof CHAINS] || CHAINS['arc-testnet'];
 
   const isPending = status === 'pending' || status === 'detecting';
@@ -240,6 +240,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
               <div className="qr-wrap">
                 <QRCodeSVG value={uri} size={200} />
               </div>
+              
               <div className="pulse">
                 <i />
                 Waiting for payment

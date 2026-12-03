@@ -20,7 +20,7 @@ interface StatusStep {
 
 export default function PaymentTracker({ paymentId, currentStatus, chainName = 'Arc', chainLogo = '⬡', onStatusChange }: PaymentTrackerProps) {
   const [steps, setSteps] = useState<StatusStep[]>([
-    { key: 'created', label: 'Payment created', completed: true },
+    { key: 'created', label: 'Payment created', completed: true, timestamp: Date.now() },
     { key: 'detecting', label: 'Detecting transaction', completed: false },
     { key: 'verifying', label: `Verifying on ${chainName}`, completed: false },
     { key: 'paid', label: 'Payment confirmed', completed: false },
@@ -28,6 +28,16 @@ export default function PaymentTracker({ paymentId, currentStatus, chainName = '
   const [startTime] = useState(Date.now())
   const [settlementTime, setSettlementTime] = useState<number | null>(null)
   const [isTracking, setIsTracking] = useState(true)
+  const [currentTime, setCurrentTime] = useState(Date.now())
+
+  // Update current time every 100ms for smooth timer
+  useEffect(() => {
+    if (!isTracking) return
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now())
+    }, 100)
+    return () => clearInterval(interval)
+  }, [isTracking])
 
   useEffect(() => {
     // Update steps based on current status
@@ -39,33 +49,34 @@ export default function PaymentTracker({ paymentId, currentStatus, chainName = '
     }
 
     const currentStepIndex = statusMap[currentStatus] ?? 0
+    const now = Date.now()
 
     setSteps(prev => prev.map((step, idx) => {
       if (idx < currentStepIndex) {
-        return { ...step, completed: true, timestamp: step.timestamp || Date.now() }
+        return { ...step, completed: true, timestamp: step.timestamp || now }
       } else if (idx === currentStepIndex) {
-        return { ...step, completed: false, timestamp: Date.now() }
+        return { ...step, completed: false, timestamp: step.timestamp || now }
       }
       return step
     }))
 
     if (currentStatus === 'paid') {
-      const elapsed = (Date.now() - startTime) / 1000
+      const elapsed = (now - startTime) / 1000
       setSettlementTime(elapsed)
       setIsTracking(false)
       
       setSteps(prev => prev.map(step => ({
         ...step,
         completed: true,
-        timestamp: step.timestamp || Date.now()
+        timestamp: step.timestamp || now
       })))
     }
   }, [currentStatus, startTime])
 
   const getElapsedTime = (timestamp?: number) => {
     if (!timestamp) return '0.0s'
-    const elapsed = (timestamp - startTime) / 1000
-    return `${elapsed.toFixed(1)}s`
+    const elapsed = (currentTime - timestamp) / 1000
+    return elapsed > 0 ? `${elapsed.toFixed(1)}s` : '0.0s'
   }
 
   if (currentStatus === 'expired' || currentStatus === 'failed') {

@@ -2,13 +2,15 @@
  * Multi-Chain Payment Verification Endpoint
  * POST /api/payments/[id]/verify-chain
  *
+ * DEPRECATED: Use POST /api/payments/[id]?action=verify instead
+ * This endpoint is kept for backwards compatibility only.
+ *
  * Scans multiple EVM chains for payment confirmation.
  * Called by checkout page polling.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { scanAllChainsForPayment, verifyTransactionOnChain } from '@/lib/chains/verifier'
 import type { ChainId } from '@/lib/chains/config'
 
 type Params = { params: Promise<{ id: string }> }
@@ -60,6 +62,9 @@ export async function POST(request: NextRequest, { params }: Params) {
     try { body = await request.json() } catch { /* no body */ }
 
     let result
+
+    // Dynamic import to avoid top-level RPC provider initialization
+    const { scanAllChainsForPayment, verifyTransactionOnChain } = await import('@/lib/chains/verifier')
 
     // If specific tx provided, verify it directly
     if (body.txHash && body.chainId) {

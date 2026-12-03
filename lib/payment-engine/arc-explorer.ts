@@ -34,11 +34,18 @@ export async function getAddressTokenTransfers(
   const url = `${ARC_EXPLORER_API}/addresses/${address.toLowerCase()}/token-transfers?filter=to&type=ERC-20&token=${tokenAddress.toLowerCase()}`;
 
   try {
+    // Add timeout to prevent hanging
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
+
     const response = await fetch(url, {
       headers: {
         'Accept': 'application/json',
       },
+      signal: controller.signal,
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       console.error(`[Arc Explorer API] HTTP ${response.status}: ${response.statusText}`);
@@ -48,7 +55,11 @@ export async function getAddressTokenTransfers(
     const data = (await response.json()) as ArcAddressTransfersResponse;
     return data.items || [];
   } catch (error) {
-    console.error('[Arc Explorer API Error]', error);
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error('[Arc Explorer API] Request timeout after 8s');
+    } else {
+      console.error('[Arc Explorer API Error]', error);
+    }
     return [];
   }
 }

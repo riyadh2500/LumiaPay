@@ -45,6 +45,7 @@ export interface PaymentIntent {
   amount: string; // Decimal string to avoid floating point issues
   currency: TokenSymbol;
   wallet_address: string; // Receiving merchant wallet
+  chain_id?: string; // Selected blockchain network
   status: PaymentStatus;
   tx_hash?: string | null;
   created_at: string;

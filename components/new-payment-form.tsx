@@ -22,7 +22,7 @@ export default function NewPaymentForm() {
   const router = useRouter()
   const [label, setLabel] = useState('')
   const [amount, setAmount] = useState('')
-  const [chainId, setChainId] = useState<string>('arc-testnet')
+  const [chainId, setChainId] = useState<string>('') // No default - user must select
   const [currency, setCurrency] = useState('USDC')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -74,8 +74,19 @@ export default function NewPaymentForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!walletAddress) { setError('Connect your Circle Wallet first.'); return }
+    if (!chainId) { setError('Please select a blockchain network.'); return }
     setError('')
     setLoading(true)
+    
+    // Debug log before sending
+    console.log('🚀 Creating payment with:', {
+      label,
+      amount,
+      currency,
+      chain_id: chainId,
+      chainName: selectedChain?.name
+    });
+    
     try {
       const res = await fetch('/api/payments', {
         method: 'POST',
@@ -83,6 +94,9 @@ export default function NewPaymentForm() {
         body: JSON.stringify({ label, amount, currency, chain_id: chainId }),
       })
       const data = await res.json()
+      
+      console.log('✅ Payment created:', data);
+      
       if (!res.ok) { setError(data.error ?? 'Something went wrong.'); setLoading(false); return }
       router.push(`/pay/${data.id}`)
     } catch {
@@ -146,7 +160,7 @@ export default function NewPaymentForm() {
         <div className="field">
           <label htmlFor="chain">Blockchain Network</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {selectedChain && (
+            {selectedChain && chainId && (
               <div style={{ 
                 width: '32px', 
                 height: '32px', 
@@ -176,7 +190,9 @@ export default function NewPaymentForm() {
               value={chainId} 
               onChange={e => setChainId(e.target.value)}
               style={{ flex: 1 }}
+              required
             >
+              <option value="" disabled>Select Network</option>
               {SUPPORTED_CHAINS.map(chain => (
                 <option key={chain.id} value={chain.id}>
                   {chain.name}
