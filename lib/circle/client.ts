@@ -2,9 +2,7 @@ import { initiateUserControlledWalletsClient } from '@circle-fin/user-controlled
 
 const CIRCLE_API_KEY = process.env.CIRCLE_API_KEY || '';
 
-export const circleClient = CIRCLE_API_KEY 
-  ? initiateUserControlledWalletsClient({ apiKey: CIRCLE_API_KEY })
-  : null;
+let circleClientInstance: ReturnType<typeof initiateUserControlledWalletsClient> | null = null;
 
 export const CIRCLE_APP_ID = process.env.NEXT_PUBLIC_CIRCLE_APP_ID || '';
 
@@ -13,8 +11,16 @@ export const ARC_BLOCKCHAIN = 'ARC-TESTNET' as const;
 
 /** Check if Circle client is configured */
 export function getCircleClient() {
-  if (!circleClient) {
+  if (!CIRCLE_API_KEY) {
     throw new Error('Circle API not configured. Set CIRCLE_API_KEY environment variable.');
   }
-  return circleClient;
+  
+  if (!circleClientInstance) {
+    circleClientInstance = initiateUserControlledWalletsClient({ apiKey: CIRCLE_API_KEY });
+  }
+  
+  return circleClientInstance;
 }
+
+/** Legacy export for backwards compatibility - deprecated, use getCircleClient() */
+export const circleClient = null;
