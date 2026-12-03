@@ -3,21 +3,39 @@ import AppShell from '@/components/app-shell';
 import SettingsForm from '@/components/settings-form';
 import DeveloperModeToggle from '@/components/developer-mode-toggle';
 import { Settings, Code2 } from 'lucide-react';
+import Script from 'next/script';
 
 export const metadata = { title: 'Settings — LumiaPay' };
 
 export default async function SettingsPage() {
   const user = await requireUser();
+  const circleAppId = process.env.NEXT_PUBLIC_CIRCLE_APP_ID;
 
   return (
     <AppShell email={user.email}>
+      {/* Load Circle SDK if App ID is available */}
+      {circleAppId && (
+        <Script
+          src="https://sdk.circle.com/v1/w3s-pw-sdk.umd.min.js"
+          strategy="afterInteractive"
+          onLoad={() => {
+            if (typeof window !== 'undefined' && (window as any).Circle) {
+              (window as any).Circle.configure({
+                appId: circleAppId,
+                environment: 'testnet'
+              });
+            }
+          }}
+        />
+      )}
+
       <div>
         <span className="eyebrow">
           <Settings size={13} /> Settings
         </span>
         <h1 className="heading">Account settings</h1>
         <p className="subheading">
-          Configure your business name and payment wallet address.
+          Connect your Circle Wallet to automatically fill your payment wallet address.
         </p>
       </div>
 

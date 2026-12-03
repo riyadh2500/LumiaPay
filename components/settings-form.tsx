@@ -8,6 +8,14 @@ interface MerchantProfile {
   wallet_address: string;
 }
 
+declare global {
+  interface Window {
+    Circle?: {
+      getInstance?: () => any;
+    };
+  }
+}
+
 export default function SettingsForm() {
   const [businessName, setBusinessName] = useState('');
   const [walletAddress, setWalletAddress] = useState('');
@@ -15,7 +23,10 @@ export default function SettingsForm() {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [circleWallet, setCircleWallet] = useState<any>(null);
+  const [circleAddress, setCircleAddress] = useState('');
 
+  // Load merchant profile
   useEffect(() => {
     fetch('/api/merchant')
       .then(r => r.json())
@@ -28,6 +39,54 @@ export default function SettingsForm() {
       .catch(() => {})
       .finally(() => setFetching(false));
   }, []);
+
+  // Load Circle Wallet
+  useEffect(() => {
+    loadCircleWallet();
+  }, []);
+
+  async function loadCircleWallet() {
+    if (typeof window === 'undefined') return;
+    
+    try {
+      // Check if Circle SDK is available
+      if (!window.Circle?.getInstance) {
+        console.log('Circle SDK not available');
+        return;
+      }
+
+      const sdk = window.Circle.getInstance();
+      if (!sdk) return;
+
+      // Listen for wallet events
+      sdk.on('walletConnect', (wallet: any) => {
+        console.log('Circle Wallet connected:', wallet);
+        setCircleWallet(wallet);
+        
+        // Get EVM address and auto-fill Payment Wallet Address
+        if (wallet.address) {
+          setCircleAddress(wallet.address);
+          setWalletAddress(wallet.address);
+        }
+      });
+
+      sdk.on('walletDisconnect', () => {
+        console.log('Circle Wallet disconnected');
+        setCircleWallet(null);
+        setCircleAddress('');
+      });
+
+      // Check if already connected
+      const existingWallet = sdk.getWallet?.();
+      if (existingWallet?.address) {
+        setCircleWallet(existingWallet);
+        setCircleAddress(existingWallet.address);
+        setWalletAddress(existingWallet.address);
+      }
+    } catch (err) {
+      console.error('Circle Wallet load error:', err);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,7 +137,31 @@ export default function SettingsForm() {
         <span className="hint">Displayed on the checkout page so customers know who they're paying.</span>
       </div>
 
-      {/* EVM Wallet Address */}
+      {/* Circle Wallet Status */}
+      {circleWallet && circleAddress && (
+        <div className="field">
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Wallet size={13} />
+            Circle Wallet Connected
+          </label>
+          <div style={{ 
+            padding: '12px 16px', 
+            background: 'var(--card)', 
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <span className="dot" style={{ background: '#10b981' }} />
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14 }}>
+              {circleAddress.slice(0, 6)}...{circleAddress.slice(-4)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Wallet Address - auto-filled from Circle Wallet */}
       <div className="field">
         <label htmlFor="wallet_address" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Wallet size={13} />
@@ -93,9 +176,15 @@ export default function SettingsForm() {
           onChange={e => setWalletAddress(e.target.value)}
           pattern="^0x[a-fA-F0-9]{40}$"
           title="Enter a valid Ethereum address (0x...)"
+          disabled={!!circleAddress}
         />
         
-        <span className="hint">Your wallet address where customers will send payments. Used for all EVM chains: Arc, Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Monad.</span>
+        <span className="hint">
+          {circleAddress 
+            ? 'Auto-filled from your connected Circle Wallet. Used for all EVM chains: Arc, Ethereum, Arbitrum, Base, Optimism, Polygon, Avalanche, Monad.'
+            : 'Connect your Circle Wallet above, or manually enter your EVM wallet address for receiving payments across all supported chains.'
+          }
+        </span>
       </div>
 
       {/* Save */}
