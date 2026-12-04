@@ -359,3 +359,503 @@ metadata        JSONB
 ---
 
 *LumiaPay — Built with Next.js, Supabase, Circle, and love for crypto payments.*
+
+---
+
+## API Reference
+
+All API endpoints are relative to your LumiaPay base URL (e.g. `http://localhost:3000`).
+
+---
+
+### POST `/api/payments`
+Create a new payment intent.
+
+**Request Body:**
+```json
+{
+  "label": "Invoice #001",
+  "amount": "10.00",
+  "currency": "USDC",
+  "chain_id": "eth-sepolia"
+}
+```
+
+**Response:**
+```json
+{
+  "id": "uuid-here",
+  "label": "Invoice #001",
+  "amount": "10.00",
+  "currency": "USDC",
+  "chain_id": "eth-sepolia",
+  "wallet_address": "0x...",
+  "status": "pending",
+  "expires_at": "2024-01-01T00:15:00Z",
+  "created_at": "2024-01-01T00:00:00Z"
+}
+```
+
+**Supported `chain_id` values:**
+- `arc-testnet`
+- `eth-sepolia`
+- `arb-sepolia`
+- `base-sepolia`
+- `op-sepolia`
+- `matic-amoy`
+- `avax-fuji`
+- `monad-testnet`
+
+---
+
+### GET `/api/payments/[id]`
+Get a single payment by ID.
+
+**Response:**
+```json
+{
+  "id": "uuid-here",
+  "status": "paid",
+  "tx_hash": "0x...",
+  "verified_amount": "10.00",
+  "chain_id": "eth-sepolia"
+}
+```
+
+---
+
+### POST `/api/payments/[id]?action=verify`
+Trigger on-chain verification for a payment. Called by the checkout page every 5 seconds.
+
+**Response:**
+```json
+{
+  "status": "paid",
+  "txHash": "0x...",
+  "reason": "Payment successfully verified",
+  "details": {
+    "expected_amount": "10.00",
+    "received_amount": "10.00",
+    "block_number": "12345678"
+  }
+}
+```
+
+---
+
+### DELETE `/api/payments/[id]`
+Cancel a pending payment. Only the merchant who created it can cancel.
+
+**Response:**
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### GET `/api/circle/wallet`
+Get the connected Circle Wallet address for the authenticated merchant.
+
+**Response:**
+```json
+{
+  "wallet": {
+    "id": "wallet-uuid",
+    "address": "0x...",
+    "blockchain": "ETH-SEPOLIA"
+  }
+}
+```
+
+---
+
+### GET `/api/circle/portfolio`
+Get token balances across all chains for the connected Circle Wallet.
+
+**Response:**
+```json
+{
+  "balances": [
+    {
+      "chain": "ETH-SEPOLIA",
+      "token": "USDC",
+      "amount": "25.50"
+    },
+    {
+      "chain": "ARC-TESTNET",
+      "token": "USDC",
+      "amount": "10.00"
+    }
+  ]
+}
+```
+
+---
+
+## Payment Lifecycle — Detailed
+
+Every payment goes through a defined set of statuses. Here is what each one means:
+
+### `pending`
+- Payment link has been created
+- Waiting for the customer to send funds
+- Checkout page shows QR code and address
+- Payment will auto-expire after 15 minutes
+
+### `detecting`
+- LumiaPay has started scanning the blockchain
+- Triggered when the checkout page calls the verify endpoint
+- Backend is querying the blockchain for matching transactions
+
+### `verifying`
+- A matching transaction has been found
+- LumiaPay is confirming the transaction details:
+  - Correct recipient address
+  - Correct token (USDC/EURC)
+  - Amount matches (within 1% tolerance)
+  - Transaction timestamp is after payment creation
+
+### `paid`
+- Payment fully verified
+- Transaction hash saved to database
+- Merchant can see payment in dashboard
+- Terminal state — cannot change
+
+### `underpaid`
+- Customer sent less than the required amount
+- Requires manual review
+- LumiaPay records the received amount
+
+### `expired`
+- 15 minutes passed without payment
+- Payment link is no longer active
+- Customer must ask merchant for a new link
+
+### `failed`
+- Permanent failure (e.g. cancelled by merchant)
+- Terminal state
+
+### `review_required`
+- Edge case: same transaction used for multiple payments
+- Requires manual review by merchant
+
+---
+
+## Circle Wallet Setup — Step by Step
+
+Circle Wallets allow merchants to receive payments without managing private keys directly.
+
+### Step 1: Create a Circle Account
+1. Go to [https://console.circle.com](https://console.circle.com)
+2. Click "Sign Up" and create a free account
+3. Verify your email address
+
+### Step 2: Create an App
+1. In the Circle Console, go to **User-Controlled Wallets**
+2. Click **"Create New App"**
+3. Give it a name (e.g. "LumiaPay")
+4. Select **"Testnet"** environment
+5. Copy your **App ID** — this is `NEXT_PUBLIC_CIRCLE_APP_ID`
+
+### Step 3: Get API Key
+1. Go to **Settings → API Keys**
+2. Click **"Create API Key"**
+3. Copy the key — this is `CIRCLE_API_KEY`
+4. Format: `TEST_API_KEY:xxxx:xxxx`
+
+### Step 4: Add to LumiaPay
+Add to your `.env.local`:
+```env
+CIRCLE_API_KEY=TEST_API_KEY:your_key_here
+NEXT_PUBLIC_CIRCLE_APP_ID=your_app_id_here
+```
+
+### Step 5: Connect in LumiaPay
+1. Start LumiaPay (`npm run dev`)
+2. Log in to your merchant account
+3. Go to **Settings**
+4. Click **"Connect Circle Wallet"**
+5. Complete the Circle SDK flow (set PIN)
+6. Your wallet address will appear
+
+### Step 6: Create Wallets on Other Chains
+By default, Circle creates a wallet on Arc Testnet. To receive on other chains:
+1. Go to Settings
+2. Click **"Create All Wallets"**
+3. Circle will create wallets on all supported chains
+4. All chains share the same EVM address
+
+---
+
+## Deployment Guide (Vercel)
+
+### Step 1: Prepare Repository
+```bash
+git clone https://github.com/riyadh2500/LumiaPay.git
+cd LumiaPay
+```
+
+### Step 2: Create Supabase Project
+1. Go to [https://supabase.com](https://supabase.com)
+2. Create a new project
+3. Go to **Settings → API** and copy:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+4. Run database migrations from `supabase/migrations/`
+
+### Step 3: Deploy to Vercel
+1. Go to [https://vercel.com](https://vercel.com)
+2. Click **"New Project"**
+3. Import your GitHub repository
+4. Add all environment variables from `.env.local`
+5. Change `NEXT_PUBLIC_SITE_URL` to your Vercel domain
+6. Click **Deploy**
+
+### Step 4: Set Up Cron Jobs
+LumiaPay uses cron jobs to auto-expire payments.
+
+In Vercel, go to your project settings and add:
+- **Cron Job**: `GET /api/cron/monitor-payments` every 5 minutes
+- **Cron Job**: `GET /api/cron/process-webhooks` every minute
+
+Add `CRON_SECRET` environment variable for security.
+
+### Step 5: Verify Deployment
+1. Visit your Vercel domain
+2. Create a test account
+3. Connect Circle Wallet
+4. Create a test payment
+5. Send testnet USDC and verify detection works
+
+---
+
+## Testing Guide — End to End
+
+### Prerequisites
+- LumiaPay running locally (`npm run dev`)
+- MetaMask or OKX Wallet installed
+- Testnet networks added to wallet
+- Test USDC tokens from faucet
+
+### Test 1: Arc Testnet Payment
+```
+1. Create payment: Arc Testnet, 1 USDC
+2. Open payment link
+3. In MetaMask: switch to Arc Testnet
+4. Send 1 USDC to the displayed address
+5. Wait 5-10 seconds
+6. Payment page should show "Payment confirmed"
+7. Check dashboard — payment shows as paid
+```
+
+### Test 2: Ethereum Sepolia Payment
+```
+1. Create payment: Ethereum Sepolia, 2 USDC
+2. Open payment link
+3. In OKX Wallet: scan QR code
+4. OKX auto-fills amount and address
+5. Confirm transaction
+6. Wait 15-30 seconds (Sepolia is slower than Arc)
+7. Payment confirmed
+```
+
+### Test 3: Expired Payment
+```
+1. Create payment: any chain, any amount
+2. Do NOT send payment
+3. Wait 15 minutes
+4. Payment page should show "Payment expired"
+5. Dashboard shows expired status
+```
+
+### Test 4: EURC Payment
+```
+1. Create payment: Arc Testnet, 5 EURC
+2. Add EURC token to MetaMask:
+   Contract: 0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a
+3. Send 5 EURC to displayed address
+4. Payment confirmed
+```
+
+### Test 5: Multi-Chain (All 8 Networks)
+```
+Repeat Test 1 for each chain:
+- arc-testnet
+- eth-sepolia
+- arb-sepolia
+- base-sepolia
+- op-sepolia
+- matic-amoy
+- avax-fuji
+- monad-testnet
+```
+
+---
+
+## Troubleshooting
+
+### "Failed to create payment intent"
+- **Cause:** Database `chain_id` column missing
+- **Fix:** Run migration: `ALTER TABLE payments ADD COLUMN IF NOT EXISTS chain_id TEXT NOT NULL DEFAULT 'arc-testnet';`
+
+### "No wallet connected"
+- **Cause:** Circle Wallet not connected in Settings
+- **Fix:** Go to Settings → Connect Circle Wallet → complete setup
+
+### Payment stuck on "detecting"
+- **Cause 1:** Wrong network — you sent on Ethereum but payment is on Arc
+- **Fix:** Check which network is shown on payment page and use that network
+- **Cause 2:** Public RPC timeout
+- **Fix:** Add custom RPC URLs to `.env.local` (Alchemy/Infura)
+
+### QR code scan goes to wrong network (MetaMask mobile)
+- **Cause:** MetaMask mobile ignores EIP-681 chain ID
+- **Fix:** Use OKX Wallet or Trust Wallet instead, or switch network manually
+
+### "Settled in 0.0 seconds" showing
+- **Cause:** Payment was already paid before the page loaded
+- **Fix:** This is cosmetic only — payment is correctly confirmed
+
+### Circle Wallet shows $0.00 on all chains
+- **Cause:** Wallets not created on other chains yet
+- **Fix:** Settings → "Create All Wallets" button
+
+### Build error: `@x402/evm/upto/client not found`
+- **Cause:** WalletConnect adapter conflict with Coinbase SDK
+- **Fix:** Remove `coinbaseWallet` from wagmi connectors
+
+---
+
+## Security
+
+### Rate Limiting
+LumiaPay has rate limiting on all sensitive endpoints:
+
+| Endpoint | Limit | Type |
+|----------|-------|------|
+| `POST /api/payments` | 10 req/min | Per user |
+| `POST /api/payments/[id]?action=verify` | 10 req/min | Per IP (fail-closed) |
+| `GET /api/payments/[id]` | 60 req/min | Per IP |
+| `DELETE /api/payments/[id]` | 20 req/min | Per user |
+
+### Input Validation
+All payment inputs are validated:
+- **Amount:** Must be a positive decimal number
+- **Currency:** Must be `USDC` or `EURC`
+- **Chain ID:** Must be one of the 8 supported chains
+- **Wallet address:** Must be a valid EVM address (0x + 40 hex chars)
+
+### Anti-Fraud
+- Each transaction hash can only be used once (uniqueness enforced at DB level)
+- Payments have a 15-minute expiry window
+- Amount tolerance is 1% (prevents dust attacks)
+- Transactions must be after payment creation timestamp
+
+### Authentication
+- All merchant endpoints require Supabase auth session
+- Service role key is server-side only (never exposed to client)
+- Cron jobs protected by `CRON_SECRET` header
+
+---
+
+## Webhooks (Developer API)
+
+LumiaPay supports webhooks for payment events. Register your webhook URL in the Developer section.
+
+### Supported Events
+
+| Event | Triggered When |
+|-------|---------------|
+| `payment.created` | New payment link created |
+| `payment.paid` | Payment successfully verified |
+| `payment.expired` | Payment link expired |
+| `payment.underpaid` | Customer sent less than required |
+| `payment.failed` | Payment cancelled or failed |
+
+### Webhook Payload
+```json
+{
+  "event": "payment.paid",
+  "payment_id": "uuid-here",
+  "timestamp": "2024-01-01T00:05:00Z",
+  "data": {
+    "id": "uuid-here",
+    "label": "Invoice #001",
+    "amount": "10.00",
+    "currency": "USDC",
+    "chain_id": "eth-sepolia",
+    "tx_hash": "0x...",
+    "verified_amount": "10.00",
+    "status": "paid"
+  }
+}
+```
+
+### Webhook Security
+All webhook requests include an `X-LumiaPay-Signature` header.
+Verify it in your server:
+```javascript
+const signature = req.headers['x-lumiapay-signature'];
+const expected = crypto
+  .createHmac('sha256', YOUR_WEBHOOK_SECRET)
+  .update(JSON.stringify(req.body))
+  .digest('hex');
+
+if (signature !== expected) {
+  return res.status(401).send('Invalid signature');
+}
+```
+
+### Registering a Webhook
+1. Go to LumiaPay Dashboard → Developer
+2. Click "Create Application"
+3. Add your webhook URL
+4. Select which events to subscribe to
+5. Copy the webhook secret
+
+---
+
+## Glossary
+
+| Term | Meaning |
+|------|---------|
+| **EIP-681** | Ethereum standard for payment request URIs in QR codes |
+| **USDC** | USD Coin — dollar-backed stablecoin by Circle |
+| **EURC** | Euro Coin — euro-backed stablecoin by Circle |
+| **Circle Wallet** | Non-custodial wallet managed by Circle SDK |
+| **Testnet** | Test blockchain with no real money |
+| **Chain ID** | Unique number identifying a blockchain network |
+| **RPC** | Remote Procedure Call — connection to a blockchain node |
+| **ERC-20** | Ethereum token standard (USDC and EURC are ERC-20) |
+| **Transfer event** | Blockchain log emitted when tokens are sent |
+| **Arc Testnet** | Circle's own high-performance test blockchain |
+| **TTL** | Time-to-live — how long a payment link is valid (15 min) |
+| **tx_hash** | Unique identifier for a blockchain transaction |
+
+---
+
+## Changelog
+
+### Latest (current)
+- ✅ Multi-chain support: 8 testnets
+- ✅ Correct EURC addresses from Circle official docs
+- ✅ Correct Monad USDC address
+- ✅ Payment tracker removed from confirmed page
+- ✅ EIP-681 QR codes for all chains
+- ✅ No default chain — user must select
+- ✅ Token filtering (EURC only on supported chains)
+
+### Previous
+- ✅ Arc Testnet single-chain support
+- ✅ Circle Wallet auto-connect
+- ✅ Real-time payment tracking
+- ✅ Payment expiry cron job
+- ✅ Developer API + webhooks
+- ✅ Rate limiting on all endpoints
+
+---
+
+*LumiaPay — Built with Next.js, Supabase, Circle, and love for crypto payments.*
