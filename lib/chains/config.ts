@@ -62,7 +62,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
     tokens: {
       USDC: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238',
-      EURC: '0x08210F9170F89Ab7658F0B5E3fF39b0E03C2Bfa',
+      EURC: '0x08210F9170F89Ab7658F0B5E3fF39b0E03C594D4',
     },
     logo: '⟠',
     color: '#627EEA',
@@ -99,7 +99,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
     tokens: {
       USDC: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
-      EURC: '0x808456652fdb597867f38412077A9182bf77359',
+      EURC: '0x808456652fdb597867f38412077A9182bf77359F',
     },
     logo: '⬟',
     color: '#0052FF',
@@ -154,7 +154,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
     tokens: {
       USDC: '0x5425890298aed601595a70AB815c96711a31Bc65',
-      EURC: '0xC4BF6de54C0a1f42c37d14E48BA20E00490D3B23',
+      EURC: '0x5E44db7996c682E92a960b65AC713a54AD815c6B',
     },
     logo: '▲',
     color: '#E84142',
@@ -172,7 +172,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     explorerTxUrl: 'https://testnet.monadscan.com/tx/',
     nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 },
     tokens: {
-      USDC: '0xf817257fed379853cDe0fa4F97AB987181B1E5Ea',
+      USDC: '0x534b2f3A21130d7a60830c2Df862319e593943A3',
     },
     logo: '◇',
     color: '#8B5CF6',

@@ -88,9 +88,19 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
   const [amountCopied, setAmountCopied] = useState(false);
   const { secondsLeft, formatted: countdown } = useCountdown(initial.expires_at);
 
-  // Get the selected chain from payment metadata or default to Arc Testnet
-  const selectedChainId = (initial.chain_id || initial.metadata?.chain_id || 'arc-testnet') as string;
+  // Get the selected chain from payment - ALWAYS use initial.chain_id first
+  const selectedChainId = (initial.chain_id || 'arc-testnet') as string;
   const currentChain = CHAINS[selectedChainId as keyof typeof CHAINS] || CHAINS['arc-testnet'];
+
+  // Force component to use fresh data
+  useEffect(() => {
+    console.log('[Checkout] Payment loaded:', {
+      id: initial.id,
+      chain_id: initial.chain_id,
+      selectedChainId,
+      chainName: currentChain.name,
+    });
+  }, [initial.id, initial.chain_id, selectedChainId, currentChain.name]);
 
   const isPending = status === 'pending' || status === 'detecting';
 
@@ -100,6 +110,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
     amount: initial.amount,
     chainId: selectedChainId,
   });
+
 
   const poll = useCallback(async () => {
     if (status !== 'pending' && status !== 'detecting') return;
@@ -155,21 +166,7 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
       {/* ── Paid result ── */}
       {status === 'paid' && (
         <div className="card pay-card" style={{ textAlign: 'center', padding: '40px 30px' }}>
-          {/* Settlement tracker shown above success card */}
-          <PaymentTracker
-            paymentId={initial.id}
-            currentStatus={status}
-            chainName={currentChain.shortName}
-            chainLogo={currentChain.logo.includes('arc') ? '⬡' : 
-                       currentChain.logo.includes('ethereum') ? '⟠' :
-                       currentChain.logo.includes('arbitrum') ? '◈' :
-                       currentChain.logo.includes('base') ? '⬟' :
-                       currentChain.logo.includes('optimism') ? '⬥' :
-                       currentChain.logo.includes('polygon') ? '⬠' :
-                       currentChain.logo.includes('avalanche') ? '▲' :
-                       currentChain.logo.includes('monad') ? '◇' : '⬡'}
-          />
-          <div className="result-icon success">
+                    <div className="result-icon success">
             <CheckCircle size={28} />
           </div>
           <h2 className="heading" style={{ fontSize: 22, margin: '16px 0 6px' }}>Payment confirmed</h2>
@@ -235,12 +232,11 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
               <p className="pay-item">{initial.label}</p>
             </div>
 
-            {/* QR code */}
+                        {/* QR Code */}
             <div className="qr-section">
               <div className="qr-wrap">
-                <QRCodeSVG value={uri} size={200} />
+                <QRCodeSVG value={uri} size={200} level="M" />
               </div>
-              
               <div className="pulse">
                 <i />
                 Waiting for payment
@@ -325,11 +321,13 @@ export default function CheckoutClient({ payment: initial, merchantName }: Check
                 Add {currentChain.shortName} to MetaMask (one click)
               </button>
               <ol>
-                <li><span>1</span>Open your wallet (MetaMask, Rabby, Rainbow, etc.)</li>
-                <li><span>2</span>Switch to <strong>{currentChain.name}</strong> network.</li>
-                <li><span>3</span>Scan the QR code or paste the wallet address above.</li>
-                <li><span>4</span>Send exactly <strong>{initial.amount} {initial.currency}</strong>.</li>
-                <li><span>5</span>This page updates automatically once the transaction confirms.</li>
+                <li><span>1</span>Open MetaMask app on your phone or browser extension</li>
+                <li><span>2</span>Switch to <strong>{currentChain.name}</strong> network</li>
+                <li><span>3</span>Click "Copy" buttons above to copy amount and address</li>
+                <li><span>4</span>In MetaMask, click Send and paste the address</li>
+                <li><span>5</span>Enter exactly <strong>{initial.amount} {initial.currency}</strong></li>
+                <li><span>6</span>Confirm the transaction</li>
+                <li><span>7</span>This page will update automatically when payment is detected</li>
               </ol>
             </div>
           </div>

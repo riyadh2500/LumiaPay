@@ -4,9 +4,10 @@ import CheckoutClient from './checkout-client';
 
 export const metadata = { title: 'Pay — LumiaPay' };
 
-// Disable caching to always fetch fresh payment data
+// Disable all caching to always fetch fresh payment data
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,13 +15,21 @@ export default async function PayPage({ params }: Props) {
   const { id } = await params;
   const admin = createAdminClient();
 
+  console.log('[Server] Fetching payment:', id);
+
+  // Always fetch fresh data from database with no-cache headers
   const { data: payment, error } = await admin
     .from('payments')
     .select('*')
     .eq('id', id)
     .single();
 
-  if (error || !payment) notFound();
+  if (error || !payment) {
+    console.log('[Server] Payment not found:', id);
+    notFound();
+  }
+
+  console.log('[Server] Payment fetched - chain_id:', payment.chain_id, 'label:', payment.label);
 
   // Auto-expire: compare expires_at against current UTC time.
   if (payment.status === 'pending') {

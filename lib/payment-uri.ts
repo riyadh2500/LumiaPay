@@ -1,12 +1,11 @@
-import { getToken, TokenSymbol } from './tokens';
-import { ARC_TESTNET_CHAIN_ID } from './network';
-import { CHAINS, ChainId } from './chains/config';
+﻿import { getToken, TokenSymbol } from "./tokens";
+import { CHAINS, ChainId } from "./chains/config";
 
 /**
  * Builds an EIP-681 payment URI for the selected blockchain network.
+ * This is the standard format that all major wallets support.
  * 
- * EIP-681 format supports chain-specific URIs that wallets can parse
- * to automatically switch networks and pre-fill transaction details.
+ * Format: ethereum:<token>@<chainId>/transfer?address=<to>&uint256=<amount>
  */
 export function buildPaymentUri(opts: {
   symbol: TokenSymbol;
@@ -14,38 +13,31 @@ export function buildPaymentUri(opts: {
   amount: string;
   chainId?: string;
 }): string {
-  const chainId = (opts.chainId || 'arc-testnet') as ChainId;
+  const chainId = (opts.chainId || "arc-testnet") as ChainId;
   const chain = CHAINS[chainId];
-  
-  if (!chain) {
-    throw new Error(`Unsupported chain: ${chainId}`);
-  }
 
-  // Get token contract address for this chain
+  if (!chain) throw new Error(`Unsupported chain: ${chainId}`);
+
   const tokenAddress = chain.tokens[opts.symbol];
-  if (!tokenAddress) {
-    throw new Error(`${opts.symbol} not supported on ${chain.name}`);
-  }
+  if (!tokenAddress) throw new Error(`${opts.symbol} not supported on ${chain.name}`);
 
   const token = getToken(opts.symbol);
+  const amountUnits = BigInt(Math.round(parseFloat(opts.amount) * 10 ** token.decimals));
 
-  // Convert to token units (6 decimals for USDC/EURC)
-  const amountUnits = BigInt(
-    Math.round(parseFloat(opts.amount) * 10 ** token.decimals)
-  );
-
-  // EIP-681 format with chain ID
-  // Format: ethereum:<token_address>@<chain_id>/transfer?address=<recipient>&uint256=<amount>
-  const uri = `ethereum:${tokenAddress}@${chain.chainId}/transfer?address=${opts.recipientAddress}&uint256=${amountUnits}`;
-  
-  return uri;
+  // EIP-681: standard format all wallets (MetaMask, Trust, Coinbase) support
+  return `ethereum:${tokenAddress}@${chain.chainId}/transfer?address=${opts.recipientAddress}&uint256=${amountUnits}`;
 }
 
-/**
- * Formats a raw ERC-20 unit amount back to a human-readable decimal string.
- */
+export function buildEIP681Uri(opts: {
+  symbol: TokenSymbol;
+  recipientAddress: string;
+  amount: string;
+  chainId?: string;
+}): string {
+  return buildPaymentUri(opts);
+}
+
 export function formatTokenAmount(rawAmount: bigint, symbol: TokenSymbol): string {
   const token = getToken(symbol);
-  const divisor = 10 ** token.decimals;
-  return (Number(rawAmount) / divisor).toFixed(2);
+  return (Number(rawAmount) / 10 ** token.decimals).toFixed(2);
 }

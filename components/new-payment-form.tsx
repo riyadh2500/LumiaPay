@@ -78,15 +78,6 @@ export default function NewPaymentForm() {
     setError('')
     setLoading(true)
     
-    // Debug log before sending
-    console.log('🚀 Creating payment with:', {
-      label,
-      amount,
-      currency,
-      chain_id: chainId,
-      chainName: selectedChain?.name
-    });
-    
     try {
       const res = await fetch('/api/payments', {
         method: 'POST',
@@ -95,10 +86,11 @@ export default function NewPaymentForm() {
       })
       const data = await res.json()
       
-      console.log('✅ Payment created:', data);
-      
       if (!res.ok) { setError(data.error ?? 'Something went wrong.'); setLoading(false); return }
-      router.push(`/pay/${data.id}`)
+      
+      // Redirect with cache bypass - add timestamp to force fresh fetch
+      const timestamp = Date.now();
+      router.push(`/pay/${data.id}?t=${timestamp}`)
     } catch {
       setError('Network error. Please try again.')
       setLoading(false)
