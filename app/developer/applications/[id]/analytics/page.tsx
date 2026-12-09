@@ -6,6 +6,8 @@ import ApplicationSidebar from '@/components/application-sidebar'
 import { BarChart3, TrendingUp, AlertCircle, DollarSign } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
+export const dynamic = "force-dynamic";
+
 export default function AnalyticsPage() {
   const params = useParams()
   const id = params.id as string

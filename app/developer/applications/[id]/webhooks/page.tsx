@@ -6,6 +6,8 @@ import ApplicationSidebar from '@/components/application-sidebar'
 import { Webhook, Plus, Power, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
+export const dynamic = "force-dynamic";
+
 interface WebhookType {
   id: string
   url: string

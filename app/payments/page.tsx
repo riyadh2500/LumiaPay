@@ -4,6 +4,8 @@ import { TrendingUp } from 'lucide-react';
 import PortfolioView from '@/components/portfolio-view';
 import PortfolioWrapper from '@/components/portfolio-wrapper';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'Portfolio — LumiaPay' };
 
 export default async function PortfolioPage() {

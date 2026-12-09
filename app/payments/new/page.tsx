@@ -3,6 +3,8 @@ import AppShell from '@/components/app-shell';
 import NewPaymentForm from '@/components/new-payment-form';
 import { Plus } from 'lucide-react';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'New payment — LumiaPay' };
 
 export default async function NewPaymentPage() {

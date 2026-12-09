@@ -5,6 +5,8 @@ import ApplicationSidebar from '@/components/application-sidebar';
 import DeleteApplicationForm from '@/components/delete-application-form';
 import { Settings, Trash2 } from 'lucide-react';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'Application Settings — LumiaPay Developer' };
 
 export default async function ApplicationSettingsPage({ 

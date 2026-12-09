@@ -4,6 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import CreateApplicationForm from '@/components/create-application-form';
 import { Layers, Plus, Circle, Calendar, Activity } from 'lucide-react';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'Applications — LumiaPay Developer' };
 
 export default async function ApplicationsPage() {

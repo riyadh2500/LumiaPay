@@ -5,6 +5,8 @@ import ApplicationSidebar from '@/components/application-sidebar';
 import { Layers, Key, Webhook, Activity } from 'lucide-react';
 import Link from 'next/link';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'Application Details — LumiaPay Developer' };
 
 export default async function ApplicationDetailPage({ 

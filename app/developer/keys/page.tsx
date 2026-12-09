@@ -3,6 +3,8 @@ import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { Key, AlertCircle } from 'lucide-react';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'API Keys — LumiaPay Developer' };
 
 export default async function APIKeysPage() {

@@ -3,6 +3,8 @@ import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { TrendingUp, BarChart3, CheckCircle, XCircle, Activity } from 'lucide-react';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'Usage & Analytics — LumiaPay Developer' };
 
 function ProgressBar({ rate }: { rate: number }) {

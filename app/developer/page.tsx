@@ -2,6 +2,8 @@ import { requireUser } from '@/components/require-user';
 import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
+
+export const dynamic = "force-dynamic";
   Code, Key, Webhook, Activity, CheckCircle, XCircle, TrendingUp, Zap
 } from 'lucide-react';
 

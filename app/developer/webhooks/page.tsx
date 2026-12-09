@@ -3,6 +3,8 @@ import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { Webhook, Info, CheckCircle, Layers } from 'lucide-react';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'Webhooks — LumiaPay Developer' };
 
 const EVENTS = [

@@ -5,6 +5,8 @@ import ApplicationSidebar from '@/components/application-sidebar';
 import { Key, Copy } from 'lucide-react';
 import ApiKeyItem from '@/components/api-key-item';
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: 'API Keys — LumiaPay Developer' };
 
 export default async function ApiKeysPage({ 
