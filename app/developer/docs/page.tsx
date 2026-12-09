@@ -4,6 +4,7 @@ import { Book, Key, Zap, Code, CheckCircle, AlertCircle, Globe, Shield, Clock, L
 
 export const dynamic = "force-dynamic";
 
+
 export const metadata = { title: 'API Documentation — LumiaPay Developer' };
 
 const CODE_BG = '#0f1117';

@@ -5,10 +5,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import CurrencyBadge from '@/components/currency-badge';
 import {
 
-export const dynamic = "force-dynamic";
   ArrowUpRight, Plus, BarChart3, CheckCircle,
   Clock, TrendingUp, AlertCircle, Hourglass, XCircle,
 } from 'lucide-react';
+
+export const dynamic = "force-dynamic";
 
 export const metadata = { title: 'Dashboard — LumiaPay' };
 

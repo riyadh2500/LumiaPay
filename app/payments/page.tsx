@@ -6,6 +6,7 @@ import PortfolioWrapper from '@/components/portfolio-wrapper';
 
 export const dynamic = "force-dynamic";
 
+
 export const metadata = { title: 'Portfolio — LumiaPay' };
 
 export default async function PortfolioPage() {

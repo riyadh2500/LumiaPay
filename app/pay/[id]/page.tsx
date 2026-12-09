@@ -2,10 +2,10 @@ import { notFound } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/admin';
 import CheckoutClient from './checkout-client';
 
+
 export const metadata = { title: 'Pay — LumiaPay' };
 
 // Disable all caching to always fetch fresh payment data
-export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 

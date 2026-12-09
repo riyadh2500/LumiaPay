@@ -3,9 +3,10 @@ import AppShell from '@/components/app-shell';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
 
-export const dynamic = "force-dynamic";
   Code, Key, Webhook, Activity, CheckCircle, XCircle, TrendingUp, Zap
 } from 'lucide-react';
+
+export const dynamic = "force-dynamic";
 
 export const metadata = { title: 'Developer Overview — LumiaPay' };
 

@@ -5,6 +5,7 @@ import { FileText, Activity, CheckCircle, XCircle, Clock } from 'lucide-react';
 
 export const dynamic = "force-dynamic";
 
+
 export const metadata = { title: 'API Logs — LumiaPay Developer' };
 
 function StatusBadge({ status }: { status: string }) {

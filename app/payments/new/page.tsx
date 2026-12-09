@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 
 export const dynamic = "force-dynamic";
 
+
 export const metadata = { title: 'New payment — LumiaPay' };
 
 export default async function NewPaymentPage() {

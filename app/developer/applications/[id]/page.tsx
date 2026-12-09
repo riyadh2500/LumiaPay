@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 export const dynamic = "force-dynamic";
 
+
 export const metadata = { title: 'Application Details — LumiaPay Developer' };
 
 export default async function ApplicationDetailPage({ 

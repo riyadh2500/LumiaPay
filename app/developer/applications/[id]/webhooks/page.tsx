@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 
 export const dynamic = "force-dynamic";
 
+
 interface WebhookType {
   id: string
   url: string
